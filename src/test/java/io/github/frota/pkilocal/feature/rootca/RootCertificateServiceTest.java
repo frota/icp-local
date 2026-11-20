@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RootCertificateServiceTest {
 
     static RootRequest request(RootProfile profile) {
-        return new RootRequest("Raiz de teste", "AC Raiz, Teste + São Paulo", "br", "ICP-Brasil", "Laboratório", Instant.parse("2026-01-01T00:00:00Z"),
+        return new RootRequest("Raiz de teste", "AC Raiz, Teste + São Paulo", "br", "ICP-Local", "Laboratório", Instant.parse("2026-01-01T00:00:00Z"),
                 Instant.parse("2046-01-01T00:00:00Z"), profile, List.of("https://example.com/root.crl", "http://example.org/backup.crl"), "2.16.76.1.1.0",
                 "https://example.com/cps.pdf");
     }

@@ -11,8 +11,11 @@ public final class ValidityDurationPanel extends JPanel {
     private final JComboBox<ValidityDuration.Unit> unit = new JComboBox<>(ValidityDuration.Unit.values());
     private final JButton apply = new JButton(text("date.apply"));
 
-    public ValidityDurationPanel() {
+    public ValidityDurationPanel() { this(20, 100); }
+
+    public ValidityDurationPanel(int initialYears, int maximumYears) {
         super(new MigLayout("insets 0", "[90!][pref][pref]"));
+        quantity.setModel(new SpinnerNumberModel(initialYears, 1, maximumYears, 1));
         quantity.setName("duration.quantity");
         unit.setName("duration.unit");
         apply.setName("duration.apply");
@@ -29,7 +32,7 @@ public final class ValidityDurationPanel extends JPanel {
                 /* revert uncommitted editor text below */
             }
 
-            int maximum = ((ValidityDuration.Unit) unit.getSelectedItem()).maximum();
+            int maximum = unit.getSelectedItem() == ValidityDuration.Unit.YEARS ? maximumYears : ((ValidityDuration.Unit) unit.getSelectedItem()).maximum();
             int value = Math.max(1, Math.min(maximum, ((Number) quantity.getValue()).intValue()));
             quantity.setModel(new SpinnerNumberModel(value, 1, maximum, 1));
         });

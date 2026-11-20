@@ -21,7 +21,7 @@ final class RootForm extends JDialog {
 
     private final JPanel fields = new JPanel(new MigLayout("insets 20, fillx, wrap 2", "[160:pref][grow,fill]"));
     private final Map<String, JComponent> inputs = new HashMap<>();
-    private final JTextField name = new JTextField(32), cn = new JTextField(32), country = new JTextField("BR"), organization = new JTextField("ICP-Brasil"),
+    private final JTextField name = new JTextField(32), cn = new JTextField(32), country = new JTextField("BR"), organization = new JTextField("ICP-Local"),
             unit = new JTextField(), oid = new JTextField(), cps = new JTextField();
     private final JTextArea crls = new JTextArea(3, 32);
     private final JComboBox<RootProfile> profile = new JComboBox<>(RootProfile.values());

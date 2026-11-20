@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RootRequestTest {
 
     private RootRequest request(String name, String cn, String country, Instant end, List<String> crls, String oid, String cps) {
-        return new RootRequest(name, cn, country, "ICP-Brasil", "", Instant.EPOCH, end, RootProfile.EC_512, crls, oid, cps);
+        return new RootRequest(name, cn, country, "ICP-Local", "", Instant.EPOCH, end, RootProfile.EC_512, crls, oid, cps);
     }
 
     @Test

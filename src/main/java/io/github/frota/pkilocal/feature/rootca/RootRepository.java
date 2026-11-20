@@ -94,6 +94,26 @@ public final class RootRepository {
         }
     }
 
+    public record Issuer(java.security.PrivateKey privateKey, X509Certificate certificate) {}
+
+    public Issuer unlock(UUID id, char[] password) throws Exception {
+        RootEntry entry = list().stream().filter(e -> e.id().equals(id) && !e.damaged()).findFirst()
+                .orElseThrow(() -> RootRequest.invalid("issuer"));
+        KeyStore store = KeyStore.getInstance("PKCS12", RootCertificateService.PROVIDER);
+        try (InputStream input = Files.newInputStream(path(id).resolve("identity.p12"))) {
+            store.load(input, password);
+            var key = store.getKey("root", password);
+            if (!(key instanceof java.security.PrivateKey privateKey) || !entry.certificate().equals(store.getCertificate("root")))
+                throw new java.security.KeyStoreException("Identity mismatch");
+            var signature = java.security.Signature.getInstance(entry.certificate().getPublicKey().getAlgorithm().equals("RSA") ? "SHA256withRSA" : "SHA384withECDSA", RootCertificateService.PROVIDER);
+            byte[] challenge = new byte[32]; new java.security.SecureRandom().nextBytes(challenge);
+            signature.initSign(privateKey); signature.update(challenge); byte[] signed = signature.sign();
+            signature.initVerify(entry.certificate().getPublicKey()); signature.update(challenge);
+            if (!signature.verify(signed)) throw new java.security.KeyStoreException("Key mismatch");
+            return new Issuer(privateKey, entry.certificate());
+        } catch (Exception ex) { throw new InvalidPasswordException(ex); }
+    }
+
     public void rename(UUID id, String name) throws IOException {
         if (name == null || name.isBlank() || name.strip().length() > 255 || name.chars().anyMatch(Character::isISOControl))
             throw RootRequest.invalid("name");
@@ -117,7 +137,7 @@ public final class RootRepository {
         Path target = destination.toAbsolutePath().normalize();
         // Exports may not overwrite the live collection, even via a directory symlink.
         Path parent = target.getParent().toRealPath();
-        if (Files.exists(roots) && parent.startsWith(roots.toRealPath()))
+        if (Files.exists(roots) && parent.startsWith(roots.toRealPath().getParent()))
             throw new IOException("Export destination is inside the root collection");
         byte[] data;
         if (format == ExportFormat.PKCS12) {

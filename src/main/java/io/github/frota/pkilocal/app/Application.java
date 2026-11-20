@@ -34,7 +34,9 @@ public final class Application {
                 ThemeManager themes = new ThemeManager(settings);
                 themes.install();
                 RootRepository roots = new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local"));
-                new MainWindow(settings, themes, new DemoService(), roots, new RootCertificateService()).show();
+                new MainWindow(settings, themes, new DemoService(), roots, new RootCertificateService(),
+                        new io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository(roots.directory().getParent()),
+                        new io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService()).show();
             } catch (RuntimeException ex) {
                 LOG.log(Level.SEVERE, "Application startup failed", ex);
                 JOptionPane.showMessageDialog(null, text("error.startup"), text("error.title"), JOptionPane.ERROR_MESSAGE);
