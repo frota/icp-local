@@ -25,7 +25,8 @@ public final class DateTimeField extends JPanel {
         super(new BorderLayout(6, 0));
         this.zone = zone;
         display.setEditable(false);
-        display.setName("date.display"); edit.setName("date.edit");
+        display.setName("date.display");
+        edit.setName("date.edit");
         display.getAccessibleContext().setAccessibleName(title);
         edit.getAccessibleContext().setAccessibleName(text("date.editTitle", title));
         edit.setToolTipText(text("date.editTitle", title));
@@ -60,13 +61,14 @@ public final class DateTimeField extends JPanel {
             edit.setEnabled(enabled);
         }
     }
-    
+
     @Override
     public boolean requestFocusInWindow() {
         return edit.requestFocusInWindow();
     }
 
     private static final class CalendarIcon implements Icon {
+
         public int getIconWidth() {
             return 16;
         }
@@ -91,6 +93,7 @@ public final class DateTimeField extends JPanel {
                 g.dispose();
             }
         }
+
     }
 
 }

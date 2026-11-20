@@ -26,7 +26,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Opt-in desktop integration test. Does not touch the application's preference node. */
 @EnabledIfSystemProperty(named = "desktop.smoke", matches = "true")
 class DesktopSmokeTest {
-    @TempDir java.nio.file.Path dataDirectory;
+
+    @TempDir
+    java.nio.file.Path dataDirectory;
 
     @Test
     void navigatesRunsCancelsAndPersistsTheme() throws Exception {
@@ -82,16 +84,18 @@ class DesktopSmokeTest {
                 return null;
             });
         } finally {
-            onEdt(() -> { for (Window window : Window.getWindows()) { window.dispose(); } return null; });
+            onEdt(() -> {
+                for (Window window : Window.getWindows()) {
+                    window.dispose();
+                }
+                return null;
+            });
             node.removeNode();
         }
     }
 
     private static JButton button(Container root, String key) {
-        return find(root, JButton.class).stream()
-                .filter(button -> text(key).equals(button.getText()))
-                .findFirst()
-                .orElseThrow();
+        return find(root, JButton.class).stream().filter(button -> text(key).equals(button.getText())).findFirst().orElseThrow();
     }
 
     private static <T> List<T> find(Container root, Class<T> type) {

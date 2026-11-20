@@ -19,13 +19,13 @@ public final class Application {
 
     private static final Logger LOG = Logger.getLogger(Application.class.getName());
 
-    private Application() {}
+    private Application() {
+    }
 
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             LOG.log(Level.SEVERE, "Uncaught exception on " + thread.getName(), error);
-            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, text("error.unexpected"),
-                    text("error.title"), JOptionPane.ERROR_MESSAGE));
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, text("error.unexpected"), text("error.title"), JOptionPane.ERROR_MESSAGE));
         });
 
         SwingUtilities.invokeLater(() -> {

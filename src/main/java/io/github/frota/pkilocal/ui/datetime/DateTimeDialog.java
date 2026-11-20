@@ -37,7 +37,7 @@ public final class DateTimeDialog extends JDialog {
         JPanel dateTime = new JPanel(new MigLayout("insets panel, fillx, wrap 1", "[grow,fill]"));
         dateTime.setBorder(BorderFactory.createEtchedBorder());
         dateTime.setToolTipText(text("date.zone", zone.getId()));
-        JPanel navigation = new JPanel(new MigLayout("insets 0, alignx center", "[pref][80!]") );
+        JPanel navigation = new JPanel(new MigLayout("insets 0, alignx center", "[pref][80!]"));
         Locale locale = Locale.forLanguageTag("pt-BR");
         for (Month value : Month.values())
             month.addItem(value.getDisplayName(TextStyle.FULL, locale));
@@ -157,6 +157,7 @@ public final class DateTimeDialog extends JDialog {
             showError("date.error.input");
         }
     }
+
     private void moveTo(LocalDate date) {
         if (date.getYear() < 1950 || date.getYear() > 9999)
             return;
@@ -191,11 +192,13 @@ public final class DateTimeDialog extends JDialog {
         calendar.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(key), key);
         calendar.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(key), key);
         calendar.getActionMap().put(key, new AbstractAction() {
+
             @Override
             public void actionPerformed(ActionEvent e) {
                 action.run();
                 calendar.requestFocusInWindow();
             }
+
         });
     }
 
@@ -205,7 +208,8 @@ public final class DateTimeDialog extends JDialog {
             hour.commitEdit();
             minute.commitEdit();
             second.commitEdit();
-            result = ValidityDuration.resolve(selected.atTime((Integer) hour.getValue(), (Integer) minute.getValue(), (Integer) second.getValue()), zone, preferredOffset);
+            result = ValidityDuration.resolve(selected.atTime((Integer) hour.getValue(), (Integer) minute.getValue(), (Integer) second.getValue()), zone,
+                    preferredOffset);
             dispose();
         } catch (java.text.ParseException ex) {
             showError("date.error.input");
@@ -213,7 +217,7 @@ public final class DateTimeDialog extends JDialog {
             showError(ex.getMessage());
         }
     }
-    
+
     private void showError(String key) {
         error.setText("<html>" + text(key) + "</html>");
         error.setVisible(true);
@@ -222,6 +226,7 @@ public final class DateTimeDialog extends JDialog {
 
     /** Flat label cells and the same calendar palette used by KSE. */
     private final class CalendarPanel extends JPanel {
+
         private static final Color HEADER_BLUE = new Color(51, 119, 204);
         private final JLabel[] headers = new JLabel[7];
         private final JLabel[] days = new JLabel[42];
@@ -245,13 +250,16 @@ public final class DateTimeDialog extends JDialog {
                 days[i] = day;
                 add(day);
                 day.addMouseListener(new MouseAdapter() {
-                    @Override public void mouseClicked(MouseEvent event) {
+
+                    @Override
+                    public void mouseClicked(MouseEvent event) {
                         if (day.getClientProperty("date.value") instanceof LocalDate value) {
                             selected = value;
                             refresh();
                         }
                         requestFocusInWindow();
                     }
+
                 });
             }
             refresh();
@@ -292,6 +300,7 @@ public final class DateTimeDialog extends JDialog {
             getAccessibleContext().setAccessibleDescription(selected.toString());
             repaint();
         }
+
     }
 
 }

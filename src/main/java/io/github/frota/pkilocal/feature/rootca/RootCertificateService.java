@@ -20,33 +20,41 @@ import java.security.spec.RSAKeyGenParameterSpec;
 import java.util.Date;
 
 public final class RootCertificateService {
+
     // Explicit provider: Brainpool must not depend on the host JDK's curve support.
     public static final Provider PROVIDER = new BouncyCastleProvider();
-    public record Material(KeyPair keys, X509Certificate certificate) {}
+
+    public record Material(KeyPair keys, X509Certificate certificate) {
+
+    }
 
     public Material generate(RootRequest request) throws Exception {
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == RootProfile.RSA_4096) generator.initialize(new RSAKeyGenParameterSpec(4096, RSAKeyGenParameterSpec.F4), random);
+        if (request.profile() == RootProfile.RSA_4096)
+            generator.initialize(new RSAKeyGenParameterSpec(4096, RSAKeyGenParameterSpec.F4), random);
         else {
             // Encode the curve OID so Java readers can parse the certificate and private key.
             generator.initialize(new ECGenParameterSpec("brainpoolP512r1"), random);
         }
         KeyPair keys = generator.generateKeyPair();
         var name = new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.C, request.country());
-        if (!request.organization().isEmpty()) name.addRDN(BCStyle.O, request.organization());
-        if (!request.organizationalUnit().isEmpty()) name.addRDN(BCStyle.OU, request.organizationalUnit());
+        if (!request.organization().isEmpty())
+            name.addRDN(BCStyle.O, request.organization());
+        if (!request.organizationalUnit().isEmpty())
+            name.addRDN(BCStyle.OU, request.organizationalUnit());
         var subject = name.addRDN(BCStyle.CN, request.commonName()).build();
-        var builder = new JcaX509v3CertificateBuilder(subject, new BigInteger(159, random).setBit(158),
-                Date.from(request.notBefore()), Date.from(request.notAfter()), subject, keys.getPublic());
+        var builder = new JcaX509v3CertificateBuilder(subject, new BigInteger(159, random).setBit(158), Date.from(request.notBefore()),
+                Date.from(request.notAfter()), subject, keys.getPublic());
         var extensions = new JcaX509ExtensionUtils();
         builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(true));
         builder.addExtension(Extension.keyUsage, true, new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign));
         builder.addExtension(Extension.subjectKeyIdentifier, false, extensions.createSubjectKeyIdentifier(keys.getPublic()));
         builder.addExtension(Extension.authorityKeyIdentifier, false, extensions.createAuthorityKeyIdentifier(keys.getPublic()));
         if (!request.crlUrls().isEmpty()) {
-            DistributionPoint[] points = request.crlUrls().stream().map(url -> new DistributionPoint(
-                    new DistributionPointName(new GeneralNames(new GeneralName(GeneralName.uniformResourceIdentifier, url))), null, null))
+            DistributionPoint[] points = request.crlUrls().stream()
+                    .map(url -> new DistributionPoint(new DistributionPointName(new GeneralNames(new GeneralName(GeneralName.uniformResourceIdentifier, url))),
+                            null, null))
                     .toArray(DistributionPoint[]::new);
             builder.addExtension(Extension.cRLDistributionPoints, false, new CRLDistPoint(points));
         }
@@ -64,7 +72,10 @@ public final class RootCertificateService {
 
     public static String pem(X509Certificate certificate) throws java.io.IOException {
         StringWriter output = new StringWriter();
-        try (var writer = new org.bouncycastle.openssl.jcajce.JcaPEMWriter(output)) { writer.writeObject(certificate); }
+        try (var writer = new org.bouncycastle.openssl.jcajce.JcaPEMWriter(output)) {
+            writer.writeObject(certificate);
+        }
         return output.toString();
     }
+
 }

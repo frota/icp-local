@@ -7,7 +7,8 @@ public final class Messages {
 
     private static final ResourceBundle BUNDLE = ResourceBundle.getBundle("io.github.frota.pkilocal.messages");
 
-    private Messages() {}
+    private Messages() {
+    }
 
     public static String text(String key, Object... arguments) {
         return MessageFormat.format(BUNDLE.getString(key), arguments);

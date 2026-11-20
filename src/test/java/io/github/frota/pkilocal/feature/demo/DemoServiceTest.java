@@ -34,19 +34,20 @@ class DemoServiceTest {
 
     @Test
     void cancelsBeforeStarting() {
-        assertThrows(CancellationException.class, () -> service.execute(new DemoRequest("Teste", 3),
-                () -> true, value -> fail("Cancelled operation must not publish progress")));
+        assertThrows(CancellationException.class,
+                () -> service.execute(new DemoRequest("Teste", 3), () -> true, value -> fail("Cancelled operation must not publish progress")));
     }
 
     @Test
     void cancelsBetweenStepsWithoutPublishingCompletion() {
         AtomicBoolean cancelled = new AtomicBoolean();
         List<Integer> progress = new ArrayList<>();
-        assertThrows(CancellationException.class, () -> service.execute(new DemoRequest("Teste", 3),
-                cancelled::get, value -> {
-                    progress.add(value);
-                    if (value > 0) { cancelled.set(true); }
-                }));
+        assertThrows(CancellationException.class, () -> service.execute(new DemoRequest("Teste", 3), cancelled::get, value -> {
+            progress.add(value);
+            if (value > 0) {
+                cancelled.set(true);
+            }
+        }));
         assertEquals(List.of(0, 33), progress);
     }
 
@@ -56,7 +57,8 @@ class DemoServiceTest {
         AtomicBoolean interrupted = new AtomicBoolean();
         Thread thread = new Thread(() -> {
             try {
-                service.execute(new DemoRequest("Teste", 100), () -> false, value -> { });
+                service.execute(new DemoRequest("Teste", 100), () -> false, value -> {
+                });
                 outcome.set(new AssertionError("Expected cancellation"));
             } catch (Throwable ex) {
                 outcome.set(ex);

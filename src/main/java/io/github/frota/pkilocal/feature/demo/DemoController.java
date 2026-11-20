@@ -52,6 +52,7 @@ public final class DemoController {
         panel.showResult("");
         status.accept(text("status.running"));
         SwingWorker<DemoResult, Void> task = new SwingWorker<>() {
+
             @Override
             protected DemoResult doInBackground() {
                 return service.execute(request, this::isCancelled, this::setProgress);
@@ -77,6 +78,7 @@ public final class DemoController {
                     panel.setRunning(false);
                 }
             }
+
         };
         task.addPropertyChangeListener(event -> {
             if ("progress".equals(event.getPropertyName()) && worker == task) {

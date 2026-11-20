@@ -12,23 +12,36 @@ import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 
 public final class RootRepository {
+
     private final Path roots;
 
-    public RootRepository(Path dataDirectory) { roots = dataDirectory.toAbsolutePath().normalize().resolve("roots"); }
-    public Path directory() { return roots; }
+    public RootRepository(Path dataDirectory) {
+        roots = dataDirectory.toAbsolutePath().normalize().resolve("roots");
+    }
+
+    public Path directory() {
+        return roots;
+    }
 
     public List<RootEntry> list() throws IOException {
-        if (!Files.exists(roots)) return List.of();
+        if (!Files.exists(roots))
+            return List.of();
         List<RootEntry> entries = new ArrayList<>();
         try (var paths = Files.list(roots)) {
             for (Path path : paths.filter(p -> Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)).toList()) {
                 UUID id;
-                try { id = UUID.fromString(path.getFileName().toString()); } catch (IllegalArgumentException ex) { continue; }
+                try {
+                    id = UUID.fromString(path.getFileName().toString());
+                } catch (IllegalArgumentException ex) {
+                    continue;
+                }
                 try {
                     Properties metadata = readMetadata(path);
-                    if (!"1".equals(metadata.getProperty("version"))) throw new IOException("Unsupported metadata version");
+                    if (!"1".equals(metadata.getProperty("version")))
+                        throw new IOException("Unsupported metadata version");
                     String name = metadata.getProperty("name");
-                    if (name == null || name.isBlank()) throw new IOException("Missing name");
+                    if (name == null || name.isBlank())
+                        throw new IOException("Missing name");
                     Instant created = Instant.parse(metadata.getProperty("created"));
                     X509Certificate certificate;
                     try (InputStream input = Files.newInputStream(path.resolve("certificate.pem"))) {
@@ -37,7 +50,8 @@ public final class RootRepository {
                     if (certificate.getBasicConstraints() < 0 || !certificate.getIssuerX500Principal().equals(certificate.getSubjectX500Principal()))
                         throw new IOException("Invalid root certificate");
                     certificate.verify(certificate.getPublicKey(), RootCertificateService.PROVIDER);
-                    if (!Files.isRegularFile(path.resolve("identity.p12"), LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing PKCS12");
+                    if (!Files.isRegularFile(path.resolve("identity.p12"), LinkOption.NOFOLLOW_LINKS))
+                        throw new IOException("Missing PKCS12");
                     entries.add(new RootEntry(id, name, created, certificate, null));
                 } catch (Exception ex) {
                     entries.add(new RootEntry(id, id.toString(), null, null, ex.getClass().getSimpleName()));
@@ -49,30 +63,40 @@ public final class RootRepository {
     }
 
     public UUID create(RootRequest request, RootCertificateService.Material material, char[] password, BooleanSupplier cancelled) throws Exception {
-        if (password == null || password.length == 0) throw RootRequest.invalid("password");
+        if (password == null || password.length == 0)
+            throw RootRequest.invalid("password");
         Files.createDirectories(roots);
         UUID id = UUID.randomUUID();
         Path staging = Files.createTempDirectory(roots, ".creating-");
         try {
             KeyStore store = KeyStore.getInstance("PKCS12", RootCertificateService.PROVIDER);
             store.load(null, password);
-            store.setKeyEntry("root", material.keys().getPrivate(), password, new java.security.cert.Certificate[]{material.certificate()});
-            try (OutputStream output = Files.newOutputStream(staging.resolve("identity.p12"))) { store.store(output, password); }
+            store.setKeyEntry("root", material.keys().getPrivate(), password, new java.security.cert.Certificate[] {
+                    material.certificate()
+            });
+            try (OutputStream output = Files.newOutputStream(staging.resolve("identity.p12"))) {
+                store.store(output, password);
+            }
             Files.writeString(staging.resolve("certificate.pem"), RootCertificateService.pem(material.certificate()), StandardCharsets.UTF_8);
             Properties metadata = new Properties();
             metadata.setProperty("version", "1");
             metadata.setProperty("name", request.name());
             metadata.setProperty("created", Instant.now().toString());
             writeMetadata(staging.resolve("metadata.properties"), metadata);
-            if (cancelled.getAsBoolean()) throw new CancellationException();
+            if (cancelled.getAsBoolean())
+                throw new CancellationException();
             // Both directories are on the same filesystem. Never expose a partial identity.
             Files.move(staging, path(id), StandardCopyOption.ATOMIC_MOVE);
             return id;
-        } finally { if (Files.exists(staging)) removeDirectory(staging); }
+        } finally {
+            if (Files.exists(staging))
+                removeDirectory(staging);
+        }
     }
 
     public void rename(UUID id, String name) throws IOException {
-        if (name == null || name.isBlank() || name.strip().length() > 255 || name.chars().anyMatch(Character::isISOControl)) throw RootRequest.invalid("name");
+        if (name == null || name.isBlank() || name.strip().length() > 255 || name.chars().anyMatch(Character::isISOControl))
+            throw RootRequest.invalid("name");
         Path directory = path(id);
         Properties metadata = readMetadata(directory);
         metadata.setProperty("name", name.strip());
@@ -80,19 +104,25 @@ public final class RootRepository {
         try {
             writeMetadata(temporary, metadata);
             Files.move(temporary, directory.resolve("metadata.properties"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } finally { Files.deleteIfExists(temporary); }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
-    public enum ExportFormat { PEM, DER, PKCS12 }
+    public enum ExportFormat {
+        PEM, DER, PKCS12
+    }
 
     public void export(RootEntry entry, ExportFormat format, Path destination, char[] password, boolean replace) throws Exception {
         Path target = destination.toAbsolutePath().normalize();
         // Exports may not overwrite the live collection, even via a directory symlink.
         Path parent = target.getParent().toRealPath();
-        if (Files.exists(roots) && parent.startsWith(roots.toRealPath())) throw new IOException("Export destination is inside the root collection");
+        if (Files.exists(roots) && parent.startsWith(roots.toRealPath()))
+            throw new IOException("Export destination is inside the root collection");
         byte[] data;
         if (format == ExportFormat.PKCS12) {
-            if (password == null || password.length == 0) throw new InvalidPasswordException(new IllegalArgumentException("Empty password"));
+            if (password == null || password.length == 0)
+                throw new InvalidPasswordException(new IllegalArgumentException("Empty password"));
             data = Files.readAllBytes(path(entry.id()).resolve("identity.p12"));
             try {
                 KeyStore store = KeyStore.getInstance("PKCS12", RootCertificateService.PROVIDER);
@@ -100,40 +130,65 @@ public final class RootRepository {
                 var key = store.getKey("root", password);
                 if (!(key instanceof java.security.PrivateKey) || !entry.certificate().equals(store.getCertificate("root")))
                     throw new java.security.KeyStoreException("Identity does not match certificate");
-            } catch (Exception ex) { throw new InvalidPasswordException(ex); }
-        } else data = format == ExportFormat.DER ? entry.certificate().getEncoded()
-                : RootCertificateService.pem(entry.certificate()).getBytes(StandardCharsets.UTF_8);
+            } catch (Exception ex) {
+                throw new InvalidPasswordException(ex);
+            }
+        } else
+            data = format == ExportFormat.DER ? entry.certificate().getEncoded()
+                    : RootCertificateService.pem(entry.certificate()).getBytes(StandardCharsets.UTF_8);
         Path temporary = Files.createTempFile(parent, ".root-export-", ".tmp");
         try {
             Files.write(temporary, data);
-            if (replace) Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            else Files.move(temporary, target); // no replacement when the chooser did not authorize it
-        } finally { Files.deleteIfExists(temporary); }
+            if (replace)
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            else
+                Files.move(temporary, target); // no replacement when the chooser did not authorize it
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
-    public void delete(UUID id) throws IOException { removeDirectory(path(id)); }
+    public void delete(UUID id) throws IOException {
+        removeDirectory(path(id));
+    }
 
     private Path path(UUID id) throws IOException {
         Path result = roots.resolve(id.toString());
-        if (Files.isSymbolicLink(result)) throw new IOException("Symbolic identity directory");
+        if (Files.isSymbolicLink(result))
+            throw new IOException("Symbolic identity directory");
         return result;
     }
+
     private static Properties readMetadata(Path directory) throws IOException {
         Properties result = new Properties();
-        try (Reader reader = Files.newBufferedReader(directory.resolve("metadata.properties"), StandardCharsets.UTF_8)) { result.load(reader); }
+        try (Reader reader = Files.newBufferedReader(directory.resolve("metadata.properties"), StandardCharsets.UTF_8)) {
+            result.load(reader);
+        }
         return result;
     }
+
     private static void writeMetadata(Path file, Properties metadata) throws IOException {
-        try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) { metadata.store(writer, "ICP Local root identity"); }
-    }
-    private static void removeDirectory(Path directory) throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return;
-        // walk does not follow symbolic links; deletion stays under this identity/staging directory.
-        try (var files = Files.walk(directory)) {
-            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
+        try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            metadata.store(writer, "ICP Local root identity");
         }
     }
-    public static final class InvalidPasswordException extends IOException {
-        InvalidPasswordException(Throwable cause) { super("Cannot unlock identity", cause); }
+
+    private static void removeDirectory(Path directory) throws IOException {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS))
+            return;
+        // walk does not follow symbolic links; deletion stays under this identity/staging directory.
+        try (var files = Files.walk(directory)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList())
+                Files.delete(file);
+        }
     }
+
+    public static final class InvalidPasswordException extends IOException {
+
+        InvalidPasswordException(Throwable cause) {
+            super("Cannot unlock identity", cause);
+        }
+
+    }
+
 }

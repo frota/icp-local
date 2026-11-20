@@ -8,8 +8,8 @@ import static io.github.frota.pkilocal.ui.Messages.text;
 public record ValidityDuration(int amount, Unit unit) {
 
     public enum Unit {
-        YEARS(100, ChronoUnit.YEARS), MONTHS(12, ChronoUnit.MONTHS),
-        WEEKS(52, ChronoUnit.WEEKS), DAYS(365, ChronoUnit.DAYS);
+
+        YEARS(100, ChronoUnit.YEARS), MONTHS(12, ChronoUnit.MONTHS), WEEKS(52, ChronoUnit.WEEKS), DAYS(365, ChronoUnit.DAYS);
 
         private final int maximum;
         private final ChronoUnit chronoUnit;
@@ -27,6 +27,7 @@ public record ValidityDuration(int amount, Unit unit) {
         public String toString() {
             return text("date.unit." + name());
         }
+
     }
 
     public ValidityDuration {

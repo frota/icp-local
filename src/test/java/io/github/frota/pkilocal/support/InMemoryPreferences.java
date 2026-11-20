@@ -57,9 +57,11 @@ public final class InMemoryPreferences extends AbstractPreferences {
     }
 
     @Override
-    protected void syncSpi() {}
+    protected void syncSpi() {
+    }
 
     @Override
-    protected void flushSpi() {}
+    protected void flushSpi() {
+    }
 
 }

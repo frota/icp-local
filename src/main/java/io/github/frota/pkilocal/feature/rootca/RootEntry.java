@@ -5,5 +5,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record RootEntry(UUID id, String name, Instant created, X509Certificate certificate, String problem) {
-    public boolean damaged() { return certificate == null; }
+
+    public boolean damaged() {
+        return certificate == null;
+    }
+
 }

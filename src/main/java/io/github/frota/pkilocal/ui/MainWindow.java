@@ -32,8 +32,7 @@ public final class MainWindow {
         this(settings, themes, service, new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local")), new RootCertificateService());
     }
 
-    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service,
-                      RootRepository repository, RootCertificateService certificates) {
+    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates) {
         this.settings = settings;
         this.themes = themes;
 
@@ -60,12 +59,15 @@ public final class MainWindow {
         frame.add(status, BorderLayout.SOUTH);
         frame.setJMenuBar(menu());
         frame.addWindowListener(new WindowAdapter() {
+
             @Override
             public void windowClosing(WindowEvent event) {
                 close();
             }
+
         });
         frame.addComponentListener(new java.awt.event.ComponentAdapter() {
+
             @Override
             public void componentMoved(java.awt.event.ComponentEvent event) {
                 rememberNormalBounds();
@@ -75,6 +77,7 @@ public final class MainWindow {
             public void componentResized(java.awt.event.ComponentEvent event) {
                 rememberNormalBounds();
             }
+
         });
     }
 
@@ -98,6 +101,7 @@ public final class MainWindow {
         JMenu file = new JMenu(text("menu.file"));
         file.setMnemonic(KeyEvent.VK_A);
         Action exit = new AbstractAction(text("menu.exit")) {
+
             @Serial
             private static final long serialVersionUID = 5200439159089642438L;
 
@@ -105,6 +109,7 @@ public final class MainWindow {
             public void actionPerformed(ActionEvent event) {
                 close();
             }
+
         };
         exit.putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_Q, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
         file.add(new JMenuItem(exit));
@@ -117,6 +122,7 @@ public final class MainWindow {
         EnumMap<Theme, JRadioButtonMenuItem> items = new EnumMap<>(Theme.class);
         for (Theme theme : Theme.values()) {
             Action action = new AbstractAction(text(theme == Theme.DARK ? "theme.dark" : "theme.light")) {
+
                 @Serial
                 private static final long serialVersionUID = 5385695475209501644L;
 
@@ -124,6 +130,7 @@ public final class MainWindow {
                 public void actionPerformed(ActionEvent event) {
                     themes.select(theme);
                 }
+
             };
             action.putValue(Action.SELECTED_KEY, themes.theme() == theme);
             JRadioButtonMenuItem item = new JRadioButtonMenuItem(action);
@@ -138,6 +145,7 @@ public final class MainWindow {
         JMenu help = new JMenu(text("menu.help"));
         help.setMnemonic(KeyEvent.VK_J);
         help.add(new JMenuItem(new AbstractAction(text("menu.about")) {
+
             @Serial
             private static final long serialVersionUID = -5634883753316837929L;
 
@@ -145,6 +153,7 @@ public final class MainWindow {
             public void actionPerformed(ActionEvent event) {
                 JOptionPane.showMessageDialog(frame, text("about.description"), text("menu.about"), JOptionPane.INFORMATION_MESSAGE);
             }
+
         }));
         bar.add(help);
         return bar;
@@ -184,12 +193,8 @@ public final class MainWindow {
             if (usable.intersects(saved)) {
                 int width = Math.min(saved.width, usable.width);
                 int height = Math.min(saved.height, usable.height);
-                frame.setBounds(
-                        Math.max(usable.x, Math.min(saved.x, usable.x + usable.width - width)),
-                        Math.max(usable.y, Math.min(saved.y, usable.y + usable.height - height)),
-                        width,
-                        height
-                );
+                frame.setBounds(Math.max(usable.x, Math.min(saved.x, usable.x + usable.width - width)),
+                        Math.max(usable.y, Math.min(saved.y, usable.y + usable.height - height)), width, height);
                 return;
             }
         }

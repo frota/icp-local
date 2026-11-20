@@ -15,13 +15,14 @@ public final class SettingsPanel extends JPanel {
 
         JComboBox<Theme> theme = new JComboBox<>(Theme.values());
         theme.setRenderer(new DefaultListCellRenderer() {
+
             @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean selected, boolean focused) {
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focused) {
                 super.getListCellRendererComponent(list, value, index, selected, focused);
                 setText(value == Theme.DARK ? text("theme.dark") : text("theme.light"));
                 return this;
             }
+
         });
         theme.setSelectedItem(themes.theme());
         theme.addActionListener(event -> themes.select((Theme) theme.getSelectedItem()));

@@ -49,10 +49,21 @@ public final class DemoPanel extends JPanel {
         return new DemoRequest(name.getText(), ((Number) steps.getValue()).intValue());
     }
 
-    public void onRun(Runnable handler) { run.addActionListener(event -> handler.run()); }
-    public void onCancel(Runnable handler) { cancel.addActionListener(event -> handler.run()); }
-    public void setProgress(int value) { progress.setValue(value); }
-    public void showResult(String value) { result.setText(value); }
+    public void onRun(Runnable handler) {
+        run.addActionListener(event -> handler.run());
+    }
+
+    public void onCancel(Runnable handler) {
+        cancel.addActionListener(event -> handler.run());
+    }
+
+    public void setProgress(int value) {
+        progress.setValue(value);
+    }
+
+    public void showResult(String value) {
+        result.setText(value);
+    }
 
     public void setRunning(boolean running) {
         name.setEnabled(!running);
