@@ -202,7 +202,7 @@ public final class IntermediatePanel extends JPanel {
     }
 
     private static void append(StringBuilder result, String key, Object value) {
-        result.append(text("intermediate.detail." + key)).append(": ").append(value).append("\n\n");
+        result.append(text("intermediate.detail." + key)).append(": ").append(value).append('\n');
     }
 
     private static String keyDescription(IntermediateEntry entry) {

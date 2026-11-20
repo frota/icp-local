@@ -34,9 +34,12 @@ public final class Application {
                 ThemeManager themes = new ThemeManager(settings);
                 themes.install();
                 RootRepository roots = new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local"));
+                var intermediates = new io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository(roots.directory().getParent());
                 new MainWindow(settings, themes, new DemoService(), roots, new RootCertificateService(),
-                        new io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository(roots.directory().getParent()),
-                        new io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService()).show();
+                        intermediates, new io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService(),
+                        new io.github.frota.pkilocal.feature.website.WebsiteRepository(roots.directory().getParent()),
+                        new io.github.frota.pkilocal.feature.website.WebsiteCertificateService(),
+                        new io.github.frota.pkilocal.feature.website.WebsiteIssuerService(roots, intermediates)).show();
             } catch (RuntimeException ex) {
                 LOG.log(Level.SEVERE, "Application startup failed", ex);
                 JOptionPane.showMessageDialog(null, text("error.startup"), text("error.title"), JOptionPane.ERROR_MESSAGE);

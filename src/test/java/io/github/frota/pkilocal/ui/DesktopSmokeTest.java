@@ -48,23 +48,24 @@ class DesktopSmokeTest {
             });
             onEdt(() -> {
                 JTabbedPane tabs = find(frame, JTabbedPane.class).get(0);
-                assertEquals(5, tabs.getTabCount());
+                assertEquals(6, tabs.getTabCount());
                 assertEquals(text("tab.roots"), tabs.getTitleAt(1));
                 assertEquals(text("tab.intermediates"), tabs.getTitleAt(2));
-                tabs.setSelectedIndex(4);
+                assertEquals(text("tab.websites"), tabs.getTitleAt(3));
+                tabs.setSelectedIndex(5);
                 find(frame, JComboBox.class).get(0).setSelectedItem(Theme.DARK);
                 assertEquals(Theme.DARK, settings.theme());
                 javax.swing.JMenu themeMenu = (javax.swing.JMenu) frame.getJMenuBar().getMenu(1).getItem(0);
                 themeMenu.getItem(0).doClick();
                 assertEquals(Theme.LIGHT, settings.theme());
                 assertEquals(Theme.LIGHT, find(frame, JComboBox.class).get(0).getSelectedItem());
-                tabs.setSelectedIndex(3);
+                tabs.setSelectedIndex(4);
                 find(find(frame, DemoPanel.class).get(0), JTextField.class).get(0).setText("Smoke");
                 button(frame, "demo.run").doClick();
                 assertFalse(button(frame, "demo.run").isEnabled());
                 // Dispatching this event during execution also verifies EDT responsiveness
                 tabs.setSelectedIndex(0);
-                tabs.setSelectedIndex(3);
+                tabs.setSelectedIndex(4);
                 return null;
             });
             await(() -> onEdtUnchecked(() -> button(frame, "demo.run").isEnabled()));

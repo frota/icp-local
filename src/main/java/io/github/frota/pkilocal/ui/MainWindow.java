@@ -27,6 +27,7 @@ public final class MainWindow {
     private final DemoController demo;
     private final RootController roots;
     private final io.github.frota.pkilocal.feature.intermediateca.IntermediateController intermediates;
+    private final io.github.frota.pkilocal.feature.website.WebsiteController websites;
     private Rectangle normalBounds;
 
     public MainWindow(AppSettings settings, ThemeManager themes, DemoService service) {
@@ -42,6 +43,18 @@ public final class MainWindow {
     public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates) {
+        this(settings, themes, service, repository, certificates, intermediateRepository, intermediateCertificates,
+                new io.github.frota.pkilocal.feature.website.WebsiteRepository(repository.directory().getParent()),
+                new io.github.frota.pkilocal.feature.website.WebsiteCertificateService(),
+                new io.github.frota.pkilocal.feature.website.WebsiteIssuerService(repository, intermediateRepository));
+    }
+
+    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates,
+            io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
+            io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates,
+            io.github.frota.pkilocal.feature.website.WebsiteRepository websiteRepository,
+            io.github.frota.pkilocal.feature.website.WebsiteCertificateService websiteCertificates,
+            io.github.frota.pkilocal.feature.website.WebsiteIssuerService websiteIssuers) {
         this.settings = settings;
         this.themes = themes;
 
@@ -62,10 +75,14 @@ public final class MainWindow {
         var intermediatePanel = new io.github.frota.pkilocal.feature.intermediateca.IntermediatePanel();
         intermediates = new io.github.frota.pkilocal.feature.intermediateca.IntermediateController(intermediatePanel,
                 intermediateRepository, intermediateCertificates, repository, status::setText);
+        var websitePanel = new io.github.frota.pkilocal.feature.website.WebsitePanel();
+        websites = new io.github.frota.pkilocal.feature.website.WebsiteController(websitePanel,
+                websiteRepository, websiteCertificates, websiteIssuers, status::setText);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab(text("tab.home"), home());
         tabs.addTab(text("tab.roots"), rootPanel);
         tabs.addTab(text("tab.intermediates"), intermediatePanel);
+        tabs.addTab(text("tab.websites"), websitePanel);
         tabs.addTab(text("tab.demo"), demoPanel);
         tabs.addTab(text("tab.settings"), new SettingsPanel(themes));
         frame.add(tabs, BorderLayout.CENTER);
@@ -173,12 +190,13 @@ public final class MainWindow {
     }
 
     private void close() {
-        if (demo.isRunning() || roots.isRunning() || intermediates.isRunning()) {
+        if (demo.isRunning() || roots.isRunning() || intermediates.isRunning() || websites.isRunning()) {
             int answer = JOptionPane.showConfirmDialog(frame, text("exit.running"), text("menu.exit"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION)
                 return;
 
             demo.cancel();
+            if (websites.isRunning()) { websites.cancelThen(this::close); return; }
             if (intermediates.isRunning()) { intermediates.cancelThen(this::close); return; }
             if (roots.isRunning()) {
                 roots.cancelThen(this::close);

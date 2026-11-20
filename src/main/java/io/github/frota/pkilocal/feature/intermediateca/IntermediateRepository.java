@@ -23,6 +23,38 @@ public final class IntermediateRepository {
         return roots;
     }
 
+    public record Issuer(java.security.PrivateKey privateKey, List<X509Certificate> chain) {
+        public Issuer { chain = List.copyOf(chain); }
+    }
+
+    /** Public chain can be inspected without unlocking the issuer's private key. */
+    public List<X509Certificate> issuerChain(UUID id) throws Exception {
+        var entry = list().stream().filter(e -> e.id().equals(id) && !e.damaged()).findFirst()
+                .orElseThrow(() -> IntermediateRequest.invalid("issuer"));
+        try (InputStream input = Files.newInputStream(path(id).resolve("issuer.pem"))) {
+            var issuer = (X509Certificate) CertificateFactory.getInstance("X.509", IntermediateCertificateService.PROVIDER).generateCertificate(input);
+            return List.of(entry.certificate(), issuer);
+        }
+    }
+
+    public Issuer unlock(UUID id, char[] password) throws Exception {
+        var chain = issuerChain(id);
+        try {
+            if (password == null || password.length == 0) throw new IllegalArgumentException("Empty password");
+            KeyStore store = KeyStore.getInstance("PKCS12", IntermediateCertificateService.PROVIDER);
+            try (var input = Files.newInputStream(path(id).resolve("identity.p12"))) { store.load(input, password); }
+            var storedChain = store.getCertificateChain("intermediate");
+            if (storedChain == null || !chain.equals(Arrays.asList(storedChain))) throw new java.security.KeyStoreException("Chain mismatch");
+            if (!(store.getKey("intermediate", password) instanceof java.security.PrivateKey key)) throw new java.security.KeyStoreException("Missing private key");
+            var signature = java.security.Signature.getInstance(chain.get(0).getPublicKey().getAlgorithm().equals("RSA") ? "SHA256withRSA" : "SHA256withECDSA", IntermediateCertificateService.PROVIDER);
+            byte[] challenge = new byte[32]; new java.security.SecureRandom().nextBytes(challenge);
+            signature.initSign(key); signature.update(challenge); byte[] signed = signature.sign();
+            signature.initVerify(chain.get(0).getPublicKey()); signature.update(challenge);
+            if (!signature.verify(signed)) throw new java.security.KeyStoreException("Key mismatch");
+            return new Issuer(key, chain);
+        } catch (Exception ex) { throw new InvalidPasswordException(ex); }
+    }
+
     public List<IntermediateEntry> list() throws IOException {
         if (!Files.exists(roots))
             return List.of();
