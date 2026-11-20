@@ -1,4 +1,5 @@
 /target/
+/.icp-local/
 /dependency-reduced-pom.xml
 *.class
 

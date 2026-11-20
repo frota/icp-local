@@ -1,6 +1,8 @@
 package io.github.frota.pkilocal.app;
 
 import io.github.frota.pkilocal.feature.demo.DemoService;
+import io.github.frota.pkilocal.feature.rootca.RootCertificateService;
+import io.github.frota.pkilocal.feature.rootca.RootRepository;
 import io.github.frota.pkilocal.settings.AppSettings;
 import io.github.frota.pkilocal.ui.MainWindow;
 import io.github.frota.pkilocal.ui.ThemeManager;
@@ -31,7 +33,8 @@ public final class Application {
                 AppSettings settings = new AppSettings(Preferences.userNodeForPackage(Application.class));
                 ThemeManager themes = new ThemeManager(settings);
                 themes.install();
-                new MainWindow(settings, themes, new DemoService()).show();
+                RootRepository roots = new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local"));
+                new MainWindow(settings, themes, new DemoService(), roots, new RootCertificateService()).show();
             } catch (RuntimeException ex) {
                 LOG.log(Level.SEVERE, "Application startup failed", ex);
                 JOptionPane.showMessageDialog(null, text("error.startup"), text("error.title"), JOptionPane.ERROR_MESSAGE);

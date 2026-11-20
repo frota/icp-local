@@ -1,6 +1,9 @@
 package io.github.frota.pkilocal.ui;
 
 import io.github.frota.pkilocal.feature.demo.DemoService;
+import io.github.frota.pkilocal.feature.rootca.*;
+import io.github.frota.pkilocal.feature.demo.DemoPanel;
+import org.junit.jupiter.api.io.TempDir;
 import io.github.frota.pkilocal.settings.AppSettings;
 import io.github.frota.pkilocal.settings.Theme;
 import io.github.frota.pkilocal.support.InMemoryPreferences;
@@ -23,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Opt-in desktop integration test. Does not touch the application's preference node. */
 @EnabledIfSystemProperty(named = "desktop.smoke", matches = "true")
 class DesktopSmokeTest {
+    @TempDir java.nio.file.Path dataDirectory;
 
     @Test
     void navigatesRunsCancelsAndPersistsTheme() throws Exception {
@@ -32,7 +36,7 @@ class DesktopSmokeTest {
             JFrame frame = onEdt(() -> {
                 ThemeManager themes = new ThemeManager(settings);
                 themes.install();
-                new MainWindow(settings, themes, new DemoService()).show();
+                new MainWindow(settings, themes, new DemoService(), new RootRepository(dataDirectory), new RootCertificateService()).show();
                 for (Window window : Window.getWindows()) {
                     if (window instanceof JFrame candidate && candidate.isShowing()) {
                         return candidate;
@@ -42,34 +46,36 @@ class DesktopSmokeTest {
             });
             onEdt(() -> {
                 JTabbedPane tabs = find(frame, JTabbedPane.class).get(0);
-                assertEquals(3, tabs.getTabCount());
-                tabs.setSelectedIndex(2);
+                assertEquals(4, tabs.getTabCount());
+                assertEquals(text("tab.roots"), tabs.getTitleAt(1));
+                tabs.setSelectedIndex(3);
                 find(frame, JComboBox.class).get(0).setSelectedItem(Theme.DARK);
                 assertEquals(Theme.DARK, settings.theme());
                 javax.swing.JMenu themeMenu = (javax.swing.JMenu) frame.getJMenuBar().getMenu(1).getItem(0);
                 themeMenu.getItem(0).doClick();
                 assertEquals(Theme.LIGHT, settings.theme());
                 assertEquals(Theme.LIGHT, find(frame, JComboBox.class).get(0).getSelectedItem());
-                tabs.setSelectedIndex(1);
-                find(frame, JTextField.class).stream().filter(JTextField::isEditable).findFirst().orElseThrow().setText("Smoke");
+                tabs.setSelectedIndex(2);
+                find(find(frame, DemoPanel.class).get(0), JTextField.class).get(0).setText("Smoke");
                 button(frame, "demo.run").doClick();
                 assertFalse(button(frame, "demo.run").isEnabled());
                 // Dispatching this event during execution also verifies EDT responsiveness
                 tabs.setSelectedIndex(0);
-                tabs.setSelectedIndex(1);
+                tabs.setSelectedIndex(2);
                 return null;
             });
             await(() -> onEdtUnchecked(() -> button(frame, "demo.run").isEnabled()));
             onEdt(() -> {
-                assertEquals(100, find(frame, JProgressBar.class).get(0).getValue());
-                assertTrue(find(frame, JTextArea.class).get(0).getText().contains("465"));
+                DemoPanel demo = find(frame, DemoPanel.class).get(0);
+                assertEquals(100, find(demo, JProgressBar.class).get(0).getValue());
+                assertTrue(find(demo, JTextArea.class).get(0).getText().contains("465"));
                 button(frame, "demo.run").doClick();
                 button(frame, "demo.cancel").doClick();
                 return null;
             });
             await(() -> onEdtUnchecked(() -> button(frame, "demo.run").isEnabled()));
             onEdt(() -> {
-                assertEquals(text("status.cancelled"), find(frame, JTextArea.class).get(0).getText());
+                assertEquals(text("status.cancelled"), find(find(frame, DemoPanel.class).get(0), JTextArea.class).get(0).getText());
                 frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
                 assertFalse(frame.isDisplayable());
                 assertTrue(settings.windowBounds().isPresent());

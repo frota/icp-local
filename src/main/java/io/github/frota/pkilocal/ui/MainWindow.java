@@ -3,6 +3,7 @@ package io.github.frota.pkilocal.ui;
 import io.github.frota.pkilocal.feature.demo.DemoController;
 import io.github.frota.pkilocal.feature.demo.DemoPanel;
 import io.github.frota.pkilocal.feature.demo.DemoService;
+import io.github.frota.pkilocal.feature.rootca.*;
 import io.github.frota.pkilocal.settings.AppSettings;
 import io.github.frota.pkilocal.settings.Theme;
 import net.miginfocom.swing.MigLayout;
@@ -24,9 +25,15 @@ public final class MainWindow {
     private final AppSettings settings;
     private final ThemeManager themes;
     private final DemoController demo;
+    private final RootController roots;
     private Rectangle normalBounds;
 
     public MainWindow(AppSettings settings, ThemeManager themes, DemoService service) {
+        this(settings, themes, service, new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local")), new RootCertificateService());
+    }
+
+    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service,
+                      RootRepository repository, RootCertificateService certificates) {
         this.settings = settings;
         this.themes = themes;
 
@@ -41,9 +48,12 @@ public final class MainWindow {
         status.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
         DemoPanel demoPanel = new DemoPanel();
         demo = new DemoController(demoPanel, service, status::setText);
+        RootPanel rootPanel = new RootPanel();
+        roots = new RootController(rootPanel, repository, certificates, status::setText);
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab(text("tab.home"), home());
+        tabs.addTab(text("tab.roots"), rootPanel);
         tabs.addTab(text("tab.demo"), demoPanel);
         tabs.addTab(text("tab.settings"), new SettingsPanel(themes));
         frame.add(tabs, BorderLayout.CENTER);
@@ -60,6 +70,7 @@ public final class MainWindow {
             public void componentMoved(java.awt.event.ComponentEvent event) {
                 rememberNormalBounds();
             }
+
             @Override
             public void componentResized(java.awt.event.ComponentEvent event) {
                 rememberNormalBounds();
@@ -140,12 +151,16 @@ public final class MainWindow {
     }
 
     private void close() {
-        if (demo.isRunning()) {
+        if (demo.isRunning() || roots.isRunning()) {
             int answer = JOptionPane.showConfirmDialog(frame, text("exit.running"), text("menu.exit"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION)
                 return;
 
             demo.cancel();
+            if (roots.isRunning()) {
+                roots.cancelThen(this::close);
+                return;
+            }
         }
 
         settings.saveWindowBounds(normalBounds);
