@@ -10,11 +10,13 @@ public final class ValidityDurationPanel extends JPanel {
     private final JSpinner quantity = new JSpinner(new SpinnerNumberModel(20, 1, 100, 1));
     private final JComboBox<ValidityDuration.Unit> unit = new JComboBox<>(ValidityDuration.Unit.values());
     private final JButton apply = new JButton(text("date.apply"));
+    private int maximumYears;
 
     public ValidityDurationPanel() { this(20, 100); }
 
     public ValidityDurationPanel(int initialYears, int maximumYears) {
         super(new MigLayout("insets 0", "[90!][pref][pref]"));
+        this.maximumYears = maximumYears;
         quantity.setModel(new SpinnerNumberModel(initialYears, 1, maximumYears, 1));
         quantity.setName("duration.quantity");
         unit.setName("duration.unit");
@@ -32,10 +34,20 @@ public final class ValidityDurationPanel extends JPanel {
                 /* revert uncommitted editor text below */
             }
 
-            int maximum = unit.getSelectedItem() == ValidityDuration.Unit.YEARS ? maximumYears : ((ValidityDuration.Unit) unit.getSelectedItem()).maximum();
+            int maximum = unit.getSelectedItem() == ValidityDuration.Unit.YEARS ? this.maximumYears : ((ValidityDuration.Unit) unit.getSelectedItem()).maximum();
             int value = Math.max(1, Math.min(maximum, ((Number) quantity.getValue()).intValue()));
             quantity.setModel(new SpinnerNumberModel(value, 1, maximum, 1));
         });
+    }
+
+    /** Updates the year shortcut when the selected certificate profile changes. */
+    public void setMaximumYears(int maximumYears) {
+        if (maximumYears < 1) throw new IllegalArgumentException("maximumYears");
+        this.maximumYears = maximumYears;
+        if (unit.getSelectedItem() == ValidityDuration.Unit.YEARS) {
+            int value = Math.max(1, Math.min(maximumYears, ((Number) quantity.getValue()).intValue()));
+            quantity.setModel(new SpinnerNumberModel(value, 1, maximumYears, 1));
+        }
     }
 
     public ValidityDuration value() {

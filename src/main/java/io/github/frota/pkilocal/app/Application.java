@@ -8,6 +8,7 @@ import io.github.frota.pkilocal.ui.MainWindow;
 import io.github.frota.pkilocal.ui.ThemeManager;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.feature.icpbrasil.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.prefs.Preferences;
@@ -39,7 +40,9 @@ public final class Application {
                         intermediates, new io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService(),
                         new io.github.frota.pkilocal.feature.website.WebsiteRepository(roots.directory().getParent()),
                         new io.github.frota.pkilocal.feature.website.WebsiteCertificateService(),
-                        new io.github.frota.pkilocal.feature.website.WebsiteIssuerService(roots, intermediates)).show();
+                        new io.github.frota.pkilocal.feature.website.WebsiteIssuerService(roots, intermediates),
+                        new IcpRepository(roots.directory().getParent(), HolderType.CPF),
+                        new IcpRepository(roots.directory().getParent(), HolderType.CNPJ), new IcpCertificateService()).show();
             } catch (RuntimeException ex) {
                 LOG.log(Level.SEVERE, "Application startup failed", ex);
                 JOptionPane.showMessageDialog(null, text("error.startup"), text("error.title"), JOptionPane.ERROR_MESSAGE);

@@ -1,5 +1,7 @@
 package io.github.frota.pkilocal.ui;
 
+import io.github.frota.pkilocal.feature.icpbrasil.*;
+
 import io.github.frota.pkilocal.feature.demo.DemoController;
 import io.github.frota.pkilocal.feature.demo.DemoPanel;
 import io.github.frota.pkilocal.feature.demo.DemoService;
@@ -28,6 +30,7 @@ public final class MainWindow {
     private final RootController roots;
     private final io.github.frota.pkilocal.feature.intermediateca.IntermediateController intermediates;
     private final io.github.frota.pkilocal.feature.website.WebsiteController websites;
+    private final IcpController cpf, cnpj;
     private Rectangle normalBounds;
 
     public MainWindow(AppSettings settings, ThemeManager themes, DemoService service) {
@@ -55,6 +58,17 @@ public final class MainWindow {
             io.github.frota.pkilocal.feature.website.WebsiteRepository websiteRepository,
             io.github.frota.pkilocal.feature.website.WebsiteCertificateService websiteCertificates,
             io.github.frota.pkilocal.feature.website.WebsiteIssuerService websiteIssuers) {
+        this(settings, themes, service, repository, certificates, intermediateRepository, intermediateCertificates, websiteRepository, websiteCertificates, websiteIssuers,
+                new IcpRepository(repository.directory().getParent(), HolderType.CPF), new IcpRepository(repository.directory().getParent(), HolderType.CNPJ), new IcpCertificateService());
+    }
+
+    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates,
+            io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
+            io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates,
+            io.github.frota.pkilocal.feature.website.WebsiteRepository websiteRepository,
+            io.github.frota.pkilocal.feature.website.WebsiteCertificateService websiteCertificates,
+            io.github.frota.pkilocal.feature.website.WebsiteIssuerService websiteIssuers,
+            IcpRepository cpfRepository, IcpRepository cnpjRepository, IcpCertificateService icpCertificates) {
         this.settings = settings;
         this.themes = themes;
 
@@ -78,11 +92,17 @@ public final class MainWindow {
         var websitePanel = new io.github.frota.pkilocal.feature.website.WebsitePanel();
         websites = new io.github.frota.pkilocal.feature.website.WebsiteController(websitePanel,
                 websiteRepository, websiteCertificates, websiteIssuers, status::setText);
+        var cpfPanel = new IcpPanel(HolderType.CPF);
+        var cnpjPanel = new IcpPanel(HolderType.CNPJ);
+        cpf = new IcpController(HolderType.CPF, cpfPanel, cpfRepository, icpCertificates, websiteIssuers, status::setText);
+        cnpj = new IcpController(HolderType.CNPJ, cnpjPanel, cnpjRepository, icpCertificates, websiteIssuers, status::setText);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab(text("tab.home"), home());
         tabs.addTab(text("tab.roots"), rootPanel);
         tabs.addTab(text("tab.intermediates"), intermediatePanel);
         tabs.addTab(text("tab.websites"), websitePanel);
+        tabs.addTab(text("icp.title.CPF"), cpfPanel);
+        tabs.addTab(text("icp.title.CNPJ"), cnpjPanel);
         tabs.addTab(text("tab.demo"), demoPanel);
         tabs.addTab(text("tab.settings"), new SettingsPanel(themes));
         frame.add(tabs, BorderLayout.CENTER);
@@ -190,12 +210,14 @@ public final class MainWindow {
     }
 
     private void close() {
-        if (demo.isRunning() || roots.isRunning() || intermediates.isRunning() || websites.isRunning()) {
+        if (demo.isRunning() || roots.isRunning() || intermediates.isRunning() || websites.isRunning() || cpf.isRunning() || cnpj.isRunning()) {
             int answer = JOptionPane.showConfirmDialog(frame, text("exit.running"), text("menu.exit"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION)
                 return;
 
             demo.cancel();
+            if (cpf.isRunning()) { cpf.cancelThen(this::close); return; }
+            if (cnpj.isRunning()) { cnpj.cancelThen(this::close); return; }
             if (websites.isRunning()) { websites.cancelThen(this::close); return; }
             if (intermediates.isRunning()) { intermediates.cancelThen(this::close); return; }
             if (roots.isRunning()) {

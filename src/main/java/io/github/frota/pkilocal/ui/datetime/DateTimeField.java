@@ -47,10 +47,12 @@ public final class DateTimeField extends JPanel {
 
     public void setValue(Instant value) {
         Instant checked = ValidityDuration.validate(value, zone);
+        Instant previous = this.value;
         this.value = checked;
         display.setText(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", Locale.forLanguageTag("pt-BR")).withZone(zone).format(checked));
         display.setCaretPosition(0);
         display.setToolTipText(text("date.zone", zone.getId()));
+        firePropertyChange("value", previous, checked);
     }
 
     @Override
