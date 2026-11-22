@@ -1,6 +1,7 @@
 package io.github.frota.pkilocal.feature.intermediateca;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.ui.DirectoryOpener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.*;
 import java.util.*;
@@ -36,6 +37,7 @@ public final class IntermediateController {
         panel.rename.addActionListener(e -> rename());
         panel.delete.addActionListener(e -> delete());
         panel.export.addActionListener(e -> export());
+        panel.openFolder.addActionListener(e -> openFolder());
         refresh();
     }
 
@@ -50,6 +52,20 @@ public final class IntermediateController {
     public void cancelThen(Runnable callback) {
         afterClose = callback;
         cancel();
+    }
+
+    private void openFolder() {
+        var entry = panel.selected();
+        if (entry == null || isRunning())
+            return;
+        run(() -> {
+            try {
+                new DirectoryOpener().open(repository.directory(entry.id()));
+            } catch (Exception ex) {
+                throw new java.io.IOException("certificate.error.openFolder", ex);
+            }
+            return entry.id();
+        }, null, entry.id());
     }
 
     private void refresh() {
@@ -249,7 +265,8 @@ public final class IntermediateController {
         status.accept(text("status.error"));
         if (afterClose != null)
             return;
-        String key = ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("intermediate.validation.") ? ex.getMessage()
+        String key = "certificate.error.openFolder".equals(ex.getMessage()) ? "certificate.error.openFolder"
+                : ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("intermediate.validation.") ? ex.getMessage()
                 : ex instanceof IntermediateRepository.InvalidPasswordException || ex instanceof io.github.frota.pkilocal.feature.rootca.RootRepository.InvalidPasswordException ? "intermediate.error.password" : "intermediate.error.operation";
         if (form != null && key.startsWith("intermediate.validation."))
             form.showValidation(key);

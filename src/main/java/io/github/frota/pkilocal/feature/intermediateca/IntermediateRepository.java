@@ -55,6 +55,10 @@ public final class IntermediateRepository {
         } catch (Exception ex) { throw new InvalidPasswordException(ex); }
     }
 
+    public Path directory(UUID id) throws IOException {
+        return path(id);
+    }
+
     public List<IntermediateEntry> list() throws IOException {
         if (!Files.exists(roots))
             return List.of();

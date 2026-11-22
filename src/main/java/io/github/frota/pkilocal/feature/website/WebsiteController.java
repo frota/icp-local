@@ -1,6 +1,7 @@
 package io.github.frota.pkilocal.feature.website;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.ui.DirectoryOpener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.*;
 import java.util.*;
@@ -36,6 +37,7 @@ public final class WebsiteController {
         panel.rename.addActionListener(e -> rename());
         panel.delete.addActionListener(e -> delete());
         panel.export.addActionListener(e -> export());
+        panel.openFolder.addActionListener(e -> openFolder());
         refresh();
     }
 
@@ -50,6 +52,20 @@ public final class WebsiteController {
     public void cancelThen(Runnable callback) {
         afterClose = callback;
         cancel();
+    }
+
+    private void openFolder() {
+        var entry = panel.selected();
+        if (entry == null || isRunning())
+            return;
+        run(() -> {
+            try {
+                new DirectoryOpener().open(repository.directory(entry.id()));
+            } catch (Exception ex) {
+                throw new java.io.IOException("certificate.error.openFolder", ex);
+            }
+            return entry.id();
+        }, null, entry.id());
     }
 
     private void refresh() {
@@ -275,7 +291,8 @@ public final class WebsiteController {
         status.accept(text("status.error"));
         if (afterClose != null)
             return;
-        String key = ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("website.validation.") ? ex.getMessage()
+        String key = "certificate.error.openFolder".equals(ex.getMessage()) ? "certificate.error.openFolder"
+                : ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("website.validation.") ? ex.getMessage()
                 : ex instanceof WebsiteRepository.InvalidPasswordException || ex instanceof io.github.frota.pkilocal.feature.rootca.RootRepository.InvalidPasswordException || ex instanceof io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository.InvalidPasswordException ? "website.error.password" : "website.error.operation";
         if (form != null && key.startsWith("website.validation."))
             form.showValidation(key);

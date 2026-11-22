@@ -1,6 +1,7 @@
 package io.github.frota.pkilocal.feature.website;
 
 import net.miginfocom.swing.MigLayout;
+import io.github.frota.pkilocal.ui.CertificateContextMenu;
 import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.asn1.ASN1OctetString;
 import javax.swing.*;
@@ -31,6 +32,7 @@ public final class WebsitePanel extends JPanel {
     private final JProgressBar progress = new JProgressBar();
     private final WebsiteTable model = new WebsiteTable();
     final JTable table = new JTable(model);
+    final JMenuItem openFolder = new JMenuItem(text("certificate.openFolder"));
     private boolean busy;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
 
@@ -54,6 +56,7 @@ public final class WebsitePanel extends JPanel {
         toolbar.add(search, "span 4, growx, gaptop 4");
         header.add(toolbar);
         add(header, BorderLayout.NORTH);
+        new CertificateContextMenu(table, export, rename, delete, openFolder);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(28);
         table.setFillsViewportHeight(true);
@@ -150,6 +153,7 @@ public final class WebsitePanel extends JPanel {
         rename.setEnabled(usable);
         export.setEnabled(usable);
         delete.setEnabled(entry != null && !busy);
+        openFolder.setEnabled(entry != null && !busy);
         details.setText(entry == null ? text("website.select") : describe(entry));
         details.setCaretPosition(0);
     }

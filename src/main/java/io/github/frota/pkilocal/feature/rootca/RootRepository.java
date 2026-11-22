@@ -23,6 +23,10 @@ public final class RootRepository {
         return roots;
     }
 
+    public Path directory(UUID id) throws IOException {
+        return path(id);
+    }
+
     public List<RootEntry> list() throws IOException {
         if (!Files.exists(roots))
             return List.of();

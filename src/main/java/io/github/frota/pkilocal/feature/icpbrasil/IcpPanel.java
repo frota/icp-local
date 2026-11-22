@@ -2,6 +2,7 @@ package io.github.frota.pkilocal.feature.icpbrasil;
 
 
 import net.miginfocom.swing.MigLayout;
+import io.github.frota.pkilocal.ui.CertificateContextMenu;
 import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.asn1.ASN1OctetString;
 
@@ -33,6 +34,7 @@ public final class IcpPanel extends JPanel {
     private final JProgressBar progress = new JProgressBar();
     private final IcpTable model = new IcpTable();
     final JTable table = new JTable(model);
+    final JMenuItem openFolder = new JMenuItem(text("certificate.openFolder"));
     private boolean busy;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
 
@@ -56,6 +58,7 @@ public final class IcpPanel extends JPanel {
         toolbar.add(search, "span 4, growx, gaptop 4");
         header.add(toolbar);
         add(header, BorderLayout.NORTH);
+        new CertificateContextMenu(table, export, rename, delete, openFolder);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(28);
         table.setFillsViewportHeight(true);
@@ -155,6 +158,7 @@ public final class IcpPanel extends JPanel {
         rename.setEnabled(usable);
         export.setEnabled(usable);
         delete.setEnabled(entry != null && !busy);
+        openFolder.setEnabled(entry != null && !busy);
         details.setText(entry == null ? text("icp.select") : describe(entry));
         details.setCaretPosition(0);
     }

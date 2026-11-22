@@ -27,6 +27,10 @@ public final class IcpRepository {
         return identities;
     }
 
+    public Path directory(UUID id) throws IOException {
+        return path(id);
+    }
+
     public List<IcpEntry> list() throws IOException {
         if (!Files.exists(identities))
             return List.of();

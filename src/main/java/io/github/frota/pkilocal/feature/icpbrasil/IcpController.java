@@ -3,6 +3,7 @@ package io.github.frota.pkilocal.feature.icpbrasil;
 import io.github.frota.pkilocal.feature.website.WebsiteIssuerService;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.ui.DirectoryOpener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.*;
 import java.util.*;
@@ -43,6 +44,7 @@ public final class IcpController {
         panel.rename.addActionListener(e -> rename());
         panel.delete.addActionListener(e -> delete());
         panel.export.addActionListener(e -> export());
+        panel.openFolder.addActionListener(e -> openFolder());
         refresh();
     }
 
@@ -57,6 +59,20 @@ public final class IcpController {
     public void cancelThen(Runnable callback) {
         afterClose = callback;
         cancel();
+    }
+
+    private void openFolder() {
+        var entry = panel.selected();
+        if (entry == null || isRunning())
+            return;
+        run(() -> {
+            try {
+                new DirectoryOpener().open(repository.directory(entry.id()));
+            } catch (Exception ex) {
+                throw new java.io.IOException("certificate.error.openFolder", ex);
+            }
+            return entry.id();
+        }, null, entry.id());
     }
 
     private void refresh() {
@@ -297,7 +313,8 @@ public final class IcpController {
         status.accept(text("status.error"));
         if (afterClose != null)
             return;
-        String key = ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("icp.validation.") ? ex.getMessage()
+        String key = "certificate.error.openFolder".equals(ex.getMessage()) ? "certificate.error.openFolder"
+                : ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("icp.validation.") ? ex.getMessage()
             : ex instanceof IcpRepository.InvalidPasswordException
               || ex instanceof io.github.frota.pkilocal.feature.rootca.RootRepository.InvalidPasswordException
               || ex instanceof io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository.InvalidPasswordException

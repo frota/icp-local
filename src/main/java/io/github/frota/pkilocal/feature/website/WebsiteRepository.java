@@ -23,6 +23,10 @@ public final class WebsiteRepository {
         return websites;
     }
 
+    public Path directory(UUID id) throws IOException {
+        return path(id);
+    }
+
     public List<WebsiteEntry> list() throws IOException {
         if (!Files.exists(websites))
             return List.of();
