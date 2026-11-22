@@ -41,7 +41,9 @@ public final class Application {
                         new io.github.frota.pkilocal.feature.website.WebsiteCertificateService(),
                         new io.github.frota.pkilocal.feature.website.WebsiteIssuerService(roots, intermediates),
                         new IcpRepository(roots.directory().getParent(), HolderType.CPF),
-                        new IcpRepository(roots.directory().getParent(), HolderType.CNPJ), new IcpCertificateService()).show();
+                        new IcpRepository(roots.directory().getParent(), HolderType.CNPJ), new IcpCertificateService(),
+                        new io.github.frota.pkilocal.feature.pdfsign.PdfSigningService(),
+                        new io.github.frota.pkilocal.feature.pdfsign.P12IdentitySource()).show();
             } catch (RuntimeException ex) {
                 LOG.log(Level.SEVERE, "Application startup failed", ex);
                 JOptionPane.showMessageDialog(null, text("error.startup"), text("error.title"), JOptionPane.ERROR_MESSAGE);

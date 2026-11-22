@@ -45,9 +45,10 @@ class DesktopSmokeTest {
             });
             onEdt(() -> {
                 JTabbedPane tabs = find(frame, JTabbedPane.class).get(0);
-                assertEquals(7, tabs.getTabCount());
+                assertEquals(8, tabs.getTabCount());
                 assertEquals(text("tab.home"), tabs.getTitleAt(0));
-                assertEquals(text("tab.settings"), tabs.getTitleAt(6));
+                assertEquals(text("tab.tools"), tabs.getTitleAt(6));
+                assertEquals(text("tab.settings"), tabs.getTitleAt(7));
                 for (int i = 0; i < tabs.getTabCount(); i++) {
                     tabs.setSelectedIndex(i);
                     assertEquals(i, tabs.getSelectedIndex());
@@ -57,7 +58,7 @@ class DesktopSmokeTest {
                 assertEquals(text("tab.roots"), tabs.getTitleAt(1));
                 assertEquals(text("tab.intermediates"), tabs.getTitleAt(2));
                 assertEquals(text("tab.websites"), tabs.getTitleAt(3));
-                tabs.setSelectedIndex(6);
+                tabs.setSelectedIndex(7);
                 find(frame, JComboBox.class).get(0).setSelectedItem(Theme.DARK);
                 assertEquals(Theme.DARK, settings.theme());
                 javax.swing.JMenu themeMenu = (javax.swing.JMenu) frame.getJMenuBar().getMenu(1).getItem(0);

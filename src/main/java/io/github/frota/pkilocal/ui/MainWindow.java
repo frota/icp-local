@@ -27,6 +27,7 @@ public final class MainWindow {
     private final io.github.frota.pkilocal.feature.intermediateca.IntermediateController intermediates;
     private final io.github.frota.pkilocal.feature.website.WebsiteController websites;
     private final IcpController cpf, cnpj;
+    private final io.github.frota.pkilocal.feature.pdfsign.PdfSignController pdfSigner;
     private Rectangle normalBounds;
 
     public MainWindow(AppSettings settings, ThemeManager themes) {
@@ -65,6 +66,20 @@ public final class MainWindow {
             io.github.frota.pkilocal.feature.website.WebsiteCertificateService websiteCertificates,
             io.github.frota.pkilocal.feature.website.WebsiteIssuerService websiteIssuers,
             IcpRepository cpfRepository, IcpRepository cnpjRepository, IcpCertificateService icpCertificates) {
+        this(settings, themes, repository, certificates, intermediateRepository, intermediateCertificates,
+                websiteRepository, websiteCertificates, websiteIssuers, cpfRepository, cnpjRepository, icpCertificates,
+                new io.github.frota.pkilocal.feature.pdfsign.PdfSigningService(), new io.github.frota.pkilocal.feature.pdfsign.P12IdentitySource());
+    }
+
+    public MainWindow(AppSettings settings, ThemeManager themes, RootRepository repository, RootCertificateService certificates,
+            io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
+            io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates,
+            io.github.frota.pkilocal.feature.website.WebsiteRepository websiteRepository,
+            io.github.frota.pkilocal.feature.website.WebsiteCertificateService websiteCertificates,
+            io.github.frota.pkilocal.feature.website.WebsiteIssuerService websiteIssuers,
+            IcpRepository cpfRepository, IcpRepository cnpjRepository, IcpCertificateService icpCertificates,
+            io.github.frota.pkilocal.feature.pdfsign.PdfSigningService pdfSigningService,
+            io.github.frota.pkilocal.feature.pdfsign.P12IdentitySource p12IdentitySource) {
         this.settings = settings;
         this.themes = themes;
 
@@ -90,6 +105,7 @@ public final class MainWindow {
         var cnpjPanel = new IcpPanel(HolderType.CNPJ);
         cpf = new IcpController(HolderType.CPF, cpfPanel, cpfRepository, icpCertificates, websiteIssuers, status::setText);
         cnpj = new IcpController(HolderType.CNPJ, cnpjPanel, cnpjRepository, icpCertificates, websiteIssuers, status::setText);
+        pdfSigner = new io.github.frota.pkilocal.feature.pdfsign.PdfSignController(pdfSigningService, p12IdentitySource, status::setText);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab(text("tab.home"), home());
         tabs.addTab(text("tab.roots"), rootPanel);
@@ -97,6 +113,7 @@ public final class MainWindow {
         tabs.addTab(text("tab.websites"), websitePanel);
         tabs.addTab(text("icp.title.CPF"), cpfPanel);
         tabs.addTab(text("icp.title.CNPJ"), cnpjPanel);
+        tabs.addTab(text("tab.tools"), new io.github.frota.pkilocal.feature.tools.ToolsPanel(() -> pdfSigner.open(frame.getRootPane())));
         tabs.addTab(text("tab.settings"), new SettingsPanel(themes));
         frame.add(tabs, BorderLayout.CENTER);
         frame.add(status, BorderLayout.SOUTH);
@@ -202,11 +219,12 @@ public final class MainWindow {
     }
 
     private void close() {
-        if (roots.isRunning() || intermediates.isRunning() || websites.isRunning() || cpf.isRunning() || cnpj.isRunning()) {
+        if (roots.isRunning() || intermediates.isRunning() || websites.isRunning() || cpf.isRunning() || cnpj.isRunning() || pdfSigner.isRunning()) {
             int answer = JOptionPane.showConfirmDialog(frame, text("exit.running"), text("menu.exit"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION)
                 return;
 
+            if (pdfSigner.isRunning()) { pdfSigner.cancelThen(this::close); return; }
             if (cpf.isRunning()) { cpf.cancelThen(this::close); return; }
             if (cnpj.isRunning()) { cnpj.cancelThen(this::close); return; }
             if (websites.isRunning()) { websites.cancelThen(this::close); return; }
