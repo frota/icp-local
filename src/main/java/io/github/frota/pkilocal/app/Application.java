@@ -1,6 +1,5 @@
 package io.github.frota.pkilocal.app;
 
-import io.github.frota.pkilocal.feature.demo.DemoService;
 import io.github.frota.pkilocal.feature.rootca.RootCertificateService;
 import io.github.frota.pkilocal.feature.rootca.RootRepository;
 import io.github.frota.pkilocal.settings.AppSettings;
@@ -36,7 +35,7 @@ public final class Application {
                 themes.install();
                 RootRepository roots = new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local"));
                 var intermediates = new io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository(roots.directory().getParent());
-                new MainWindow(settings, themes, new DemoService(), roots, new RootCertificateService(),
+                new MainWindow(settings, themes, roots, new RootCertificateService(),
                         intermediates, new io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService(),
                         new io.github.frota.pkilocal.feature.website.WebsiteRepository(roots.directory().getParent()),
                         new io.github.frota.pkilocal.feature.website.WebsiteCertificateService(),

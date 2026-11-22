@@ -2,9 +2,6 @@ package io.github.frota.pkilocal.ui;
 
 import io.github.frota.pkilocal.feature.icpbrasil.*;
 
-import io.github.frota.pkilocal.feature.demo.DemoController;
-import io.github.frota.pkilocal.feature.demo.DemoPanel;
-import io.github.frota.pkilocal.feature.demo.DemoService;
 import io.github.frota.pkilocal.feature.rootca.*;
 import io.github.frota.pkilocal.settings.AppSettings;
 import io.github.frota.pkilocal.settings.Theme;
@@ -26,43 +23,42 @@ public final class MainWindow {
     private final JFrame frame = new JFrame(text("app.title"));
     private final AppSettings settings;
     private final ThemeManager themes;
-    private final DemoController demo;
     private final RootController roots;
     private final io.github.frota.pkilocal.feature.intermediateca.IntermediateController intermediates;
     private final io.github.frota.pkilocal.feature.website.WebsiteController websites;
     private final IcpController cpf, cnpj;
     private Rectangle normalBounds;
 
-    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service) {
-        this(settings, themes, service, new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local")), new RootCertificateService());
+    public MainWindow(AppSettings settings, ThemeManager themes) {
+        this(settings, themes, new RootRepository(java.nio.file.Path.of(System.getProperty("user.home"), ".icp-local")), new RootCertificateService());
     }
 
-    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates) {
-        this(settings, themes, service, repository, certificates,
+    public MainWindow(AppSettings settings, ThemeManager themes, RootRepository repository, RootCertificateService certificates) {
+        this(settings, themes, repository, certificates,
                 new io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository(repository.directory().getParent()),
                 new io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService());
     }
 
-    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates,
+    public MainWindow(AppSettings settings, ThemeManager themes, RootRepository repository, RootCertificateService certificates,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates) {
-        this(settings, themes, service, repository, certificates, intermediateRepository, intermediateCertificates,
+        this(settings, themes, repository, certificates, intermediateRepository, intermediateCertificates,
                 new io.github.frota.pkilocal.feature.website.WebsiteRepository(repository.directory().getParent()),
                 new io.github.frota.pkilocal.feature.website.WebsiteCertificateService(),
                 new io.github.frota.pkilocal.feature.website.WebsiteIssuerService(repository, intermediateRepository));
     }
 
-    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates,
+    public MainWindow(AppSettings settings, ThemeManager themes, RootRepository repository, RootCertificateService certificates,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates,
             io.github.frota.pkilocal.feature.website.WebsiteRepository websiteRepository,
             io.github.frota.pkilocal.feature.website.WebsiteCertificateService websiteCertificates,
             io.github.frota.pkilocal.feature.website.WebsiteIssuerService websiteIssuers) {
-        this(settings, themes, service, repository, certificates, intermediateRepository, intermediateCertificates, websiteRepository, websiteCertificates, websiteIssuers,
+        this(settings, themes, repository, certificates, intermediateRepository, intermediateCertificates, websiteRepository, websiteCertificates, websiteIssuers,
                 new IcpRepository(repository.directory().getParent(), HolderType.CPF), new IcpRepository(repository.directory().getParent(), HolderType.CNPJ), new IcpCertificateService());
     }
 
-    public MainWindow(AppSettings settings, ThemeManager themes, DemoService service, RootRepository repository, RootCertificateService certificates,
+    public MainWindow(AppSettings settings, ThemeManager themes, RootRepository repository, RootCertificateService certificates,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository intermediateRepository,
             io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService intermediateCertificates,
             io.github.frota.pkilocal.feature.website.WebsiteRepository websiteRepository,
@@ -81,8 +77,6 @@ public final class MainWindow {
 
         JLabel status = new JLabel(text("status.ready"));
         status.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
-        DemoPanel demoPanel = new DemoPanel();
-        demo = new DemoController(demoPanel, service, status::setText);
         RootPanel rootPanel = new RootPanel();
         roots = new RootController(rootPanel, repository, certificates, status::setText);
 
@@ -103,7 +97,6 @@ public final class MainWindow {
         tabs.addTab(text("tab.websites"), websitePanel);
         tabs.addTab(text("icp.title.CPF"), cpfPanel);
         tabs.addTab(text("icp.title.CNPJ"), cnpjPanel);
-        tabs.addTab(text("tab.demo"), demoPanel);
         tabs.addTab(text("tab.settings"), new SettingsPanel(themes));
         frame.add(tabs, BorderLayout.CENTER);
         frame.add(status, BorderLayout.SOUTH);
@@ -141,7 +134,6 @@ public final class MainWindow {
         title.putClientProperty("FlatLaf.styleClass", "h1");
         panel.add(title, "gapbottom 12");
         panel.add(new JLabel(text("home.description")));
-        panel.add(new JLabel(text("home.demo")), "gaptop 12");
         panel.add(new JLabel(text("home.extension")), "gaptop 12");
         return panel;
     }
@@ -210,12 +202,11 @@ public final class MainWindow {
     }
 
     private void close() {
-        if (demo.isRunning() || roots.isRunning() || intermediates.isRunning() || websites.isRunning() || cpf.isRunning() || cnpj.isRunning()) {
+        if (roots.isRunning() || intermediates.isRunning() || websites.isRunning() || cpf.isRunning() || cnpj.isRunning()) {
             int answer = JOptionPane.showConfirmDialog(frame, text("exit.running"), text("menu.exit"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION)
                 return;
 
-            demo.cancel();
             if (cpf.isRunning()) { cpf.cancelThen(this::close); return; }
             if (cnpj.isRunning()) { cnpj.cancelThen(this::close); return; }
             if (websites.isRunning()) { websites.cancelThen(this::close); return; }
