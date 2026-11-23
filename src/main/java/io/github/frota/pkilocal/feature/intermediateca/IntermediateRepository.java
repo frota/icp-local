@@ -83,7 +83,7 @@ public final class IntermediateRepository {
                     try (InputStream input = Files.newInputStream(path.resolve("certificate.pem"))) {
                         certificate = (X509Certificate) CertificateFactory.getInstance("X.509", IntermediateCertificateService.PROVIDER).generateCertificate(input);
                     }
-                    if (certificate.getBasicConstraints() != 0)
+                    if (certificate.getBasicConstraints() < 0)
                         throw new IOException("Invalid root certificate");
                     try (InputStream input = Files.newInputStream(path.resolve("issuer.pem"))) {
                         X509Certificate issuer = (X509Certificate) CertificateFactory.getInstance("X.509", IntermediateCertificateService.PROVIDER).generateCertificate(input);

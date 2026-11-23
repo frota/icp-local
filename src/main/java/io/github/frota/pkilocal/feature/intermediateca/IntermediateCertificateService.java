@@ -48,7 +48,7 @@ public final class IntermediateCertificateService {
         var builder = new JcaX509v3CertificateBuilder(org.bouncycastle.asn1.x500.X500Name.getInstance(issuer.certificate().getSubjectX500Principal().getEncoded()), new BigInteger(159, random).setBit(158), Date.from(request.notBefore()),
                 Date.from(request.notAfter()), subject, keys.getPublic());
         var extensions = new JcaX509ExtensionUtils();
-        builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(0));
+        builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(0)); // new BasicConstraints(0) for pathLenConstraint = 0
         builder.addExtension(Extension.keyUsage, true, new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign));
         builder.addExtension(Extension.subjectKeyIdentifier, false, extensions.createSubjectKeyIdentifier(keys.getPublic()));
         builder.addExtension(Extension.authorityKeyIdentifier, false, extensions.createAuthorityKeyIdentifier(issuer.certificate()));
