@@ -46,6 +46,24 @@ class IcpDesktopSmokeTest {
                     java.util.concurrent.atomic.AtomicReference<IcpForm.Submission> submitted = new java.util.concurrent.atomic.AtomicReference<>();
                     IcpForm form = new IcpForm(owner.getContentPane(), holder, List.of(choice), submitted::set, cancelled::incrementAndGet);
                     try {
+                        var document = named(form, "icp.document", JTextField.class);
+                        document.setText(holder == HolderType.CPF ? "529.982.247-25" : "12.abc.345/01de-35");
+                        String expectedDocument = holder == HolderType.CPF ? "52998224725" : "12ABC34501DE35";
+                        assertEquals(expectedDocument, document.getText());
+                        document.setCaretPosition(document.getText().length());
+                        document.replaceSelection("1");
+                        assertEquals(expectedDocument, document.getText());
+                        document.selectAll();
+                        document.replaceSelection("invalid!");
+                        assertEquals(expectedDocument, document.getText());
+                        var responsibleCpf = named(form, "icp.responsibleCpf", JTextField.class);
+                        responsibleCpf.setText("529.982.247-25");
+                        assertEquals("52998224725", responsibleCpf.getText());
+                        responsibleCpf.selectAll();
+                        responsibleCpf.replaceSelection("123456789012");
+                        assertEquals("52998224725", responsibleCpf.getText());
+                        responsibleCpf.replaceSelection("abc");
+                        assertEquals("52998224725", responsibleCpf.getText());
                         named(form, "icp.type", JComboBox.class).setSelectedItem(CertificateType.A3);
                         assertEquals(1,
                             java.time.temporal.ChronoUnit.YEARS.between(named(form, "icp.start", DateTimeField.class).value().atOffset(ZoneOffset.UTC),

@@ -7,6 +7,7 @@ import io.github.frota.pkilocal.ui.datetime.ValidityDuration;
 import io.github.frota.pkilocal.ui.datetime.ValidityDurationPanel;
 
 import javax.swing.*;
+import javax.swing.text.AbstractDocument;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -52,6 +53,8 @@ final class IcpForm extends JDialog {
         super(SwingUtilities.getWindowAncestor(owner), text("icp.form.title", holder), ModalityType.APPLICATION_MODAL);
         this.cancelTask = cancelTask;
         this.holder = holder;
+        ((AbstractDocument) document.getDocument()).setDocumentFilter(new BrazilianDocumentFilter(holder));
+        ((AbstractDocument) responsibleCpf.getDocument()).setDocumentFilter(new BrazilianDocumentFilter(HolderType.CPF));
         type = new JComboBox<>(holder.types());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         issuer.setRenderer(new DefaultListCellRenderer() {
