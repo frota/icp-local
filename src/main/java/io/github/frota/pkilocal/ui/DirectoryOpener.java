@@ -8,9 +8,12 @@ import java.util.function.BooleanSupplier;
 
 /** Opens a directory with the operating system's default file manager. */
 public final class DirectoryOpener {
+
     @FunctionalInterface
     interface OpenCommand {
+
         void open(Path directory) throws IOException;
+
     }
 
     private final BooleanSupplier supported;
@@ -33,4 +36,5 @@ public final class DirectoryOpener {
             throw new IOException("Opening directories is not supported on this system");
         command.open(directory);
     }
+
 }

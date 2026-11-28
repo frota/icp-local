@@ -21,7 +21,9 @@ import java.util.concurrent.CancellationException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WebsiteTest {
-    @TempDir Path directory;
+
+    @TempDir
+    Path directory;
     private static final char[] PASSWORD = "test-password".toCharArray();
     private static final Instant START = Instant.now().minusSeconds(60).truncatedTo(ChronoUnit.SECONDS);
 
@@ -37,7 +39,8 @@ class WebsiteTest {
         return repository.create(request, new RootCertificateService().generate(request), PASSWORD, () -> false);
     }
 
-    @Test void allIssuerAndSubjectCombinationsAndExports() throws Exception {
+    @Test
+    void allIssuerAndSubjectCombinationsAndExports() throws Exception {
         var roots = new RootRepository(directory.resolve("data"));
         var intermediates = new IntermediateRepository(directory.resolve("data"));
         var repository = new WebsiteRepository(directory.resolve("data"));
@@ -75,7 +78,9 @@ class WebsiteTest {
                     if (profile == WebsiteProfile.EC_256) {
                         assertEquals(256, ((ECPublicKey) certificate.getPublicKey()).getParams().getCurve().getField().getFieldSize());
                         assertEquals("1.2.840.10045.3.1.7", org.bouncycastle.asn1.x509.SubjectPublicKeyInfo.getInstance(certificate.getPublicKey().getEncoded()).getAlgorithm().getParameters().toString());
-                    } else assertEquals(2048, ((RSAPublicKey) certificate.getPublicKey()).getModulus().bitLength());
+                    } else {
+                        assertEquals(2048, ((RSAPublicKey) certificate.getPublicKey()).getModulus().bitLength());
+                    }
                     assertEquals(5, certificate.getSubjectAlternativeNames().size());
                     assertTrue(certificate.getSubjectAlternativeNames().contains(List.of(2, "example.com")));
                     assertNull(certificate.getExtensionValue(Extension.cRLDistributionPoints.getId()));
@@ -95,7 +100,9 @@ class WebsiteTest {
             for (var reference : references) if (reference.type() == WebsiteIssuerService.Type.INTERMEDIATE) intermediates.delete(reference.id());
             roots.delete(rootId);
         }
-        try (var files = Files.list(repository.directory())) { assertEquals(0, files.count()); }
+        try (var files = Files.list(repository.directory())) {
+            assertEquals(0, files.count());
+        }
     }
 
     private void verifyExports(WebsiteRepository repository, WebsiteEntry entry, WebsiteCertificateService.Material material, int chainSize) throws Exception {
@@ -108,7 +115,9 @@ class WebsiteTest {
                 }
             } else if (format == WebsiteRepository.ExportFormat.PKCS12) {
                 var store = KeyStore.getInstance("PKCS12", WebsiteCertificateService.PROVIDER);
-                try (var input = Files.newInputStream(output)) { store.load(input, PASSWORD); }
+                try (var input = Files.newInputStream(output)) {
+                    store.load(input, PASSWORD);
+                }
                 assertEquals(chainSize, store.getCertificateChain("website").length);
                 assertEquals(entry.certificate(), store.getCertificate("website"));
                 WebsiteIssuerService.verifyKey((PrivateKey) store.getKey("website", PASSWORD), entry.certificate());
@@ -135,7 +144,8 @@ class WebsiteTest {
         assertThrows(IOException.class, () -> repository.export(entry, WebsiteRepository.ExportFormat.PEM, repository.directory().resolve("invalid.pem"), null, false));
     }
 
-    @Test void validityBoundariesAndInvalidIssuers() throws Exception {
+    @Test
+    void validityBoundariesAndInvalidIssuers() throws Exception {
         var roots = new RootRepository(directory.resolve("data"));
         UUID id = createRoot(roots, RootProfile.EC_512);
         var reference = new WebsiteIssuerService.Reference(WebsiteIssuerService.Type.ROOT, id);
@@ -162,7 +172,8 @@ class WebsiteTest {
         assertThrows(IllegalArgumentException.class, () -> WebsiteIssuerService.validateChain(List.of(leaf.certificate()), true));
     }
 
-    @Test void savedChainSurvivesDeletedIssuersAndDamagedRecordsAreIsolated() throws Exception {
+    @Test
+    void savedChainSurvivesDeletedIssuersAndDamagedRecordsAreIsolated() throws Exception {
         var roots = new RootRepository(directory.resolve("data"));
         var intermediates = new IntermediateRepository(directory.resolve("data"));
         var issuers = new WebsiteIssuerService(roots, intermediates);
@@ -186,4 +197,5 @@ class WebsiteTest {
         assertTrue(repository.list().stream().allMatch(WebsiteEntry::damaged));
         repository.delete(id);
     }
+
 }

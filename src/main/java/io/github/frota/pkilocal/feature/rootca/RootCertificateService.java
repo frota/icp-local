@@ -31,9 +31,9 @@ public final class RootCertificateService {
     public Material generate(RootRequest request) throws Exception {
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == RootProfile.RSA_4096)
+        if (request.profile() == RootProfile.RSA_4096) {
             generator.initialize(new RSAKeyGenParameterSpec(4096, RSAKeyGenParameterSpec.F4), random);
-        else {
+        } else {
             // Encode the curve OID so Java readers can parse the certificate and private key.
             generator.initialize(new ECGenParameterSpec("brainpoolP512r1"), random);
         }

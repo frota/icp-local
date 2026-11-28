@@ -35,16 +35,18 @@ public final class IcpCertificateService {
         WebsiteIssuerService.verifyKey(issuer.privateKey(), issuer.certificate());
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == IcpProfile.EC_256)
+        if (request.profile() == IcpProfile.EC_256) {
             generator.initialize(new ECGenParameterSpec("brainpoolP256r1"), random);
-        else
+        } else {
             generator.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4), random);
+        }
         KeyPair keys = generator.generateKeyPair();
         var subject = new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.C, "BR").addRDN(BCStyle.O, "ICP-Brasil");
-        if (request.type().seal())
+        if (request.type().seal()) {
             subject.addRDN(BCStyle.SERIALNUMBER, new DERPrintableString(request.document()));
-        else
+        } else {
             subject.addRDN(BCStyle.OU, (request.holder() == HolderType.CPF ? "e-CPF " : "e-CNPJ ") + request.type().label());
+        }
         subject.addRDN(BCStyle.CN, request.holderName() + (request.type().seal() ? "" : ":" + request.document()));
         var builder = new JcaX509v3CertificateBuilder(X500Name.getInstance(issuer.certificate().getSubjectX500Principal().getEncoded()),
             new BigInteger(159, random).setBit(158), Date.from(request.notBefore()), Date.from(request.notAfter()), subject.build(), keys.getPublic());

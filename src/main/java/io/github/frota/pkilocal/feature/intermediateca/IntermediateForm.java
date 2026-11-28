@@ -21,8 +21,13 @@ final class IntermediateForm extends JDialog {
 
     private final JPanel fields = new JPanel(new MigLayout("insets 20, fillx, wrap 2", "[160:pref][grow,fill]"));
     private final Map<String, JComponent> inputs = new HashMap<>();
-    private final JTextField name = new JTextField(32), cn = new JTextField(32), country = new JTextField("BR"), organization = new JTextField("ICP-Local"),
-            unit = new JTextField(), oid = new JTextField(), cps = new JTextField();
+    private final JTextField name = new JTextField(32),
+            cn = new JTextField(32),
+            country = new JTextField("BR"),
+            organization = new JTextField("ICP-Local"),
+            unit = new JTextField(),
+            oid = new JTextField(),
+            cps = new JTextField();
     private final JTextArea crls = new JTextArea(3, 32);
     private final JComboBox<IntermediateProfile> profile = new JComboBox<>(IntermediateProfile.values());
     private final DateTimeField start = new DateTimeField(text("intermediate.form.start"), Instant.now());
@@ -38,7 +43,8 @@ final class IntermediateForm extends JDialog {
     private final JPasswordField issuerPassword = new JPasswordField();
     private final JLabel issuerInfo = new JLabel(), signature = new JLabel();
     private boolean busy, closing;
-    record Submission(IntermediateRequest request, char[] password, char[] issuerPassword) {}
+    record Submission(IntermediateRequest request, char[] password, char[] issuerPassword) {
+    }
 
     private String previousName = "";
 
@@ -47,7 +53,8 @@ final class IntermediateForm extends JDialog {
         this.cancelTask = cancelTask;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         issuer.setRenderer(new DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
                 return super.getListCellRendererComponent(list, value instanceof io.github.frota.pkilocal.feature.rootca.RootEntry entry ? entry.name() : "", index, selected, focus);
             }
         });
@@ -148,8 +155,12 @@ final class IntermediateForm extends JDialog {
                 if (issuerSecret.length == 0) throw IntermediateRequest.invalid("issuerPassword");
                 IntermediateRequest request = new IntermediateRequest(name.getText(), cn.getText(), country.getText(), organization.getText(), unit.getText(), start.value(),
                         end.value(), (IntermediateProfile) profile.getSelectedItem(), List.of(crls.getText().split("\\R")), oid.getText(), cps.getText(), selectedIssuer().id());
-                try { IntermediateCertificateService.validateValidity(request, selectedIssuer().certificate()); }
-                catch (Exception invalid) { throw IntermediateRequest.invalid("validity"); }
+                try {
+                    IntermediateCertificateService.validateValidity(request, selectedIssuer().certificate());
+                }
+                catch (Exception invalid) {
+                    throw IntermediateRequest.invalid("validity");
+                }
                 submit.accept(new Submission(request, secret, issuerSecret));
                 issuerSecret = null;
                 secret = null; // ownership transfers to the worker, which clears it in finally
@@ -198,7 +209,9 @@ final class IntermediateForm extends JDialog {
         if (end.value().isAfter(maximum)) {
             end.setValue(maximum);
             error.setText(text("intermediate.validityAdjusted"));
-        } else error.setText(" ");
+        } else {
+            error.setText(" ");
+        }
     }
 
     private void heading(String key) {
@@ -222,8 +235,9 @@ final class IntermediateForm extends JDialog {
             closing = true;
             cancelTask.run();
             cancel.setEnabled(false);
-        } else
+        } else {
             dispose();
+        }
     }
 
     void setBusy(boolean value) {

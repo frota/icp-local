@@ -181,8 +181,9 @@ final class RootForm extends JDialog {
             closing = true;
             cancelTask.run();
             cancel.setEnabled(false);
-        } else
+        } else {
             dispose();
+        }
     }
 
     void setBusy(boolean value) {

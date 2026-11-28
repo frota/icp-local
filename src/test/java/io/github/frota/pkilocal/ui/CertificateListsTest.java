@@ -16,7 +16,9 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CertificateListsTest {
-    @TempDir Path data;
+
+    @TempDir
+    Path data;
 
     @Test
     void resolvesIndividualDirectoryForEveryCollectionWithoutCreatingIt() throws Exception {
@@ -78,4 +80,5 @@ class CertificateListsTest {
         field.setAccessible(true);
         return type.cast(field.get(owner));
     }
+
 }

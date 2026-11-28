@@ -12,6 +12,7 @@ import static io.github.frota.pkilocal.ui.Messages.text;
 
 /** Shared raster composition keeps the preview and the PDF appearance identical, including Unicode text. */
 final class StampRenderer {
+
     private StampRenderer() {
     }
 
@@ -91,4 +92,5 @@ final class StampRenderer {
         }
         return lines;
     }
+
 }

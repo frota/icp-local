@@ -210,8 +210,9 @@ final class IcpForm extends JDialog {
         if (end.value().isAfter(maximum)) {
             end.setValue(maximum);
             error.setText(text("icp.validityAdjusted"));
-        } else
+        } else {
             error.setText(" ");
+        }
     }
 
     private CertificateType selectedType() {
@@ -270,8 +271,9 @@ final class IcpForm extends JDialog {
             closing = true;
             cancelTask.run();
             cancel.setEnabled(false);
-        } else
+        } else {
             dispose();
+        }
     }
 
     void setBusy(boolean value) {

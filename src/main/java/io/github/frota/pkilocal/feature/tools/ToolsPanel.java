@@ -9,6 +9,7 @@ import static io.github.frota.pkilocal.ui.Messages.text;
 
 /** Each utility owns its own workflow; this panel is only the entry point. */
 public final class ToolsPanel extends JPanel {
+
     public ToolsPanel(Runnable signPdf) {
         super(new MigLayout("insets 24, fillx, wrap 1", "[grow,fill]"));
         JLabel title = new JLabel(text("tab.tools"));
@@ -23,4 +24,5 @@ public final class ToolsPanel extends JPanel {
         sign.addActionListener(e -> signPdf.run());
         add(sign, "w 280!, h 110!");
     }
+
 }

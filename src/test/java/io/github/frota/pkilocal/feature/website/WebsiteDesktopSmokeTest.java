@@ -19,11 +19,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named="desktop.smoke", matches="true")
 class WebsiteDesktopSmokeTest {
-    @TempDir Path directory;
 
-    @Test void formFollowsThemesClipsExpiryValidatesAndCancels() throws Exception {
+    @TempDir
+    Path directory;
+
+    @Test
+    void formFollowsThemesClipsExpiryValidatesAndCancels() throws Exception {
         Instant now = Instant.now().minusSeconds(60);
-        var root = new RootCertificateService().generate(new RootRequest("Root", "Root CN", "BR", "", "", now,
+        var root = new RootCertificateService().generate(
+                new RootRequest("Root", "Root CN", "BR", "", "", now,
                 now.atOffset(ZoneOffset.UTC).plusYears(2).toInstant(), RootProfile.EC_512, List.of(), "", ""));
         var choice = new WebsiteIssuerService.Choice(new WebsiteIssuerService.Reference(WebsiteIssuerService.Type.ROOT, UUID.randomUUID()), "Root", List.of(root.certificate()));
         onEdt(() -> {
@@ -52,7 +56,11 @@ class WebsiteDesktopSmokeTest {
                     form.validate();
                     var preview = new java.awt.image.BufferedImage(form.getRootPane().getWidth(), form.getRootPane().getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
                     var graphics = preview.createGraphics();
-                    try { form.getRootPane().printAll(graphics); } finally { graphics.dispose(); }
+                    try {
+                        form.getRootPane().printAll(graphics);
+                    } finally {
+                        graphics.dispose();
+                    }
                     Path previews = Path.of("target", "desktop-preview");
                     java.nio.file.Files.createDirectories(previews);
                     javax.imageio.ImageIO.write(preview, "png", previews.resolve("website-" + (look.isNativeLookAndFeel() ? "native" : look.getName().toLowerCase(Locale.ROOT).replace(' ', '-')) + ".png").toFile());
@@ -66,27 +74,46 @@ class WebsiteDesktopSmokeTest {
                     form.setBusy(false);
                     assertFalse(form.isDisplayable());
                     assertEquals(0, named(form, "website.password", JPasswordField.class).getPassword().length);
-                } finally { form.dispose(); owner.dispose(); }
+                } finally {
+                    form.dispose();
+                    owner.dispose();
+                }
             }
             return null;
         });
     }
 
-    @Test void controllerCreatesAndCancelsWithoutBlockingTheEdt() throws Exception {
+    @Test
+    void controllerCreatesAndCancelsWithoutBlockingTheEdt() throws Exception {
         Instant start = Instant.now().minusSeconds(60);
         var roots = new RootRepository(directory.resolve("data"));
         var rootRequest = new RootRequest("Root", "Root CN", "BR", "", "", start, start.atOffset(ZoneOffset.UTC).plusYears(6).toInstant(), RootProfile.EC_512, List.of(), "", "");
         roots.create(rootRequest, new RootCertificateService().generate(rootRequest), "secret".toCharArray(), () -> false);
         var repository = new WebsiteRepository(directory.resolve("data"));
-        JFrame frame = onEdt(() -> { JFrame f = new JFrame(); f.add(new WebsitePanel()); f.setSize(900, 700); f.setVisible(true); return f; });
+        JFrame frame = onEdt(() -> {
+            JFrame f = new JFrame();
+            f.add(new WebsitePanel());
+            f.setSize(900, 700);
+            f.setVisible(true);
+            return f;
+        });
         WebsitePanel panel = onEdt(() -> (WebsitePanel) frame.getContentPane().getComponent(0));
         WebsiteController controller = onEdt(() -> new WebsiteController(panel, repository, new WebsiteCertificateService(),
-                new WebsiteIssuerService(roots, new IntermediateRepository(directory.resolve("data"))), ignored -> {}));
+                new WebsiteIssuerService(roots, new IntermediateRepository(directory.resolve("data"))), ignored -> {
+                }));
         try {
             await(() -> onEdtUnchecked(() -> !controller.isRunning()));
-            onEdt(() -> { panel.create.doClick(); return null; });
+            onEdt(() -> {
+                panel.create.doClick();
+                return null;
+            });
             await(() -> onEdtUnchecked(() -> currentForm() != null));
-            onEdt(() -> { var form = currentForm(); fill(form); button(form, "website.create").doClick(); return null; });
+            onEdt(() -> {
+                var form = currentForm();
+                fill(form);
+                button(form, "website.create").doClick();
+                return null;
+            });
             await(() -> onEdtUnchecked(() -> !controller.isRunning() && currentForm() == null));
             assertEquals(1, repository.list().size());
             onEdt(() -> {
@@ -107,7 +134,10 @@ class WebsiteDesktopSmokeTest {
             await(() -> onEdtUnchecked(() -> currentForm() == null));
             assertEquals(1, repository.list().size());
         } finally {
-            onEdt(() -> { for (Window window : Window.getWindows()) window.dispose(); return null; });
+            onEdt(() -> {
+                for (Window window : Window.getWindows()) window.dispose();
+                return null;
+            });
         }
     }
 
@@ -118,36 +148,59 @@ class WebsiteDesktopSmokeTest {
         named(form, "website.confirmation", JPasswordField.class).setText("secret");
         named(form, "website.issuerPassword", JPasswordField.class).setText("secret");
     }
+
     private static WebsiteForm currentForm() {
         for (Window window : Window.getWindows()) if (window instanceof WebsiteForm form && form.isShowing()) return form;
         return null;
     }
+
     private static JButton button(Container root, String key) {
         return findButton(root, io.github.frota.pkilocal.ui.Messages.text(key));
     }
+
     private static JButton findButton(Container root, String text) {
         for (Component child : root.getComponents()) {
-            if (child instanceof JButton button && button.getText().equals(text)) return button;
-            if (child instanceof Container c) { JButton result = findButton(c, text); if (result != null) return result; }
+            if (child instanceof JButton button && button.getText().equals(text))
+                return button;
+            if (child instanceof Container c) {
+                JButton result = findButton(c, text);
+                if (result != null)
+                    return result;
+            }
         }
         return null;
     }
+
     private static <T extends Component> T named(Container root, String name, Class<T> type) {
         for (Component child : root.getComponents()) {
-            if (name.equals(child.getName()) && type.isInstance(child)) return type.cast(child);
-            if (child instanceof Container c) { T result = named(c, name, type); if (result != null) return result; }
+            if (name.equals(child.getName()) && type.isInstance(child))
+                return type.cast(child);
+            if (child instanceof Container c) {
+                T result = named(c, name, type);
+                if (result != null)
+                    return result;
+            }
         }
         return null;
     }
+
     private static <T> T onEdt(Callable<T> action) throws Exception {
         FutureTask<T> task = new FutureTask<>(action); SwingUtilities.invokeAndWait(task); return task.get();
     }
+
     private static boolean onEdtUnchecked(Callable<Boolean> action) {
-        try { return onEdt(action); } catch (Exception ex) { throw new AssertionError(ex); }
+        try {
+            return onEdt(action);
+        } catch (Exception ex) {
+            throw new AssertionError(ex);
+        }
     }
+
     private static void await(BooleanSupplier condition) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
-        while (!condition.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(25);
+        while (!condition.getAsBoolean() && System.nanoTime() < deadline)
+            Thread.sleep(25);
         assertTrue(condition.getAsBoolean(), "Timed out waiting for UI");
     }
+
 }

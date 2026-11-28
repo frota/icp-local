@@ -109,11 +109,12 @@ class IcpTest {
         assertEquals(-1, certificate.getBasicConstraints());
         assertTrue(certificate.getCriticalExtensionOIDs().containsAll(Set.of(Extension.basicConstraints.getId(), Extension.keyUsage.getId())));
         assertEquals(issuer.getPublicKey().getAlgorithm().equals("RSA") ? "1.2.840.113549.1.1.11" : "1.2.840.10045.4.3.2", certificate.getSigAlgOID());
-        if (request.profile() == IcpProfile.RSA_2048)
+        if (request.profile() == IcpProfile.RSA_2048) {
             assertEquals(2048, ((RSAPublicKey) certificate.getPublicKey()).getModulus().bitLength());
-        else
+        } else {
             assertEquals("1.3.36.3.3.2.8.1.1.7",
                 SubjectPublicKeyInfo.getInstance(certificate.getPublicKey().getEncoded()).getAlgorithm().getParameters().toString());
+        }
         var policy = CertificatePolicies.getInstance(extension(certificate, Extension.certificatePolicies)).getPolicyInformation()[0];
         assertEquals(request.type().defaultPolicy(), policy.getPolicyIdentifier().getId());
         assertNull(policy.getPolicyQualifiers());

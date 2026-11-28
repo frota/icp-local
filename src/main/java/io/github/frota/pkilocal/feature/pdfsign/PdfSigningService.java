@@ -33,6 +33,7 @@ import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 
 public final class PdfSigningService {
+
     /** Coordinates are in points from the visible, rotated page's upper-left corner. Page is zero based. */
     public record Stamp(int page, float x, float y, float width, float height, String extra, BufferedImage image) {
         public Stamp {
@@ -307,4 +308,5 @@ public final class PdfSigningService {
         }
         throw new IOException("pdf.error.appearance");
     }
+
 }

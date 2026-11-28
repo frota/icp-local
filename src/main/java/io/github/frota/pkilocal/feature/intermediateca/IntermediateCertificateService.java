@@ -32,9 +32,9 @@ public final class IntermediateCertificateService {
         validateValidity(request, issuer.certificate());
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == IntermediateProfile.RSA_2048)
+        if (request.profile() == IntermediateProfile.RSA_2048) {
             generator.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4), random);
-        else {
+        } else {
             // Encode the curve OID so Java readers can parse the certificate and private key.
             generator.initialize(new ECGenParameterSpec("secp384r1"), random);
         }

@@ -224,11 +224,26 @@ public final class MainWindow {
             if (answer != JOptionPane.YES_OPTION)
                 return;
 
-            if (pdfSigner.isRunning()) { pdfSigner.cancelThen(this::close); return; }
-            if (cpf.isRunning()) { cpf.cancelThen(this::close); return; }
-            if (cnpj.isRunning()) { cnpj.cancelThen(this::close); return; }
-            if (websites.isRunning()) { websites.cancelThen(this::close); return; }
-            if (intermediates.isRunning()) { intermediates.cancelThen(this::close); return; }
+            if (pdfSigner.isRunning()) {
+                pdfSigner.cancelThen(this::close);
+                return;
+            }
+            if (cpf.isRunning()) {
+                cpf.cancelThen(this::close);
+                return;
+            }
+            if (cnpj.isRunning()) {
+                cnpj.cancelThen(this::close);
+                return;
+            }
+            if (websites.isRunning()) {
+                websites.cancelThen(this::close);
+                return;
+            }
+            if (intermediates.isRunning()) {
+                intermediates.cancelThen(this::close);
+                return;
+            }
             if (roots.isRunning()) {
                 roots.cancelThen(this::close);
                 return;

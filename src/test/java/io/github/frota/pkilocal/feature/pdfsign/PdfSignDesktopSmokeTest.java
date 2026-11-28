@@ -25,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "desktop.smoke", matches = "true")
 class PdfSignDesktopSmokeTest {
-    @TempDir Path directory;
+
+    @TempDir
+    Path directory;
 
     @Test
     void modalSignsWithAndWithoutStampRecoversFromErrorsAndClosesWorkersInBothThemes() throws Exception {
@@ -44,7 +46,8 @@ class PdfSignDesktopSmokeTest {
                     UIManager.setLookAndFeel(dark ? new FlatDarkLaf() : new FlatLightLaf());
                     JFrame owner = new JFrame(); owner.add(new JPanel()); owner.setSize(1000, 700); owner.setVisible(true); return owner;
                 });
-                PdfSignController controller = edt(() -> new PdfSignController(new PdfSigningService(), new P12IdentitySource(), ignored -> {}));
+                PdfSignController controller = edt(() -> new PdfSignController(new PdfSigningService(), new P12IdentitySource(), ignored -> {
+                }));
                 SwingUtilities.invokeLater(() -> controller.open(frame.getRootPane()));
                 await(() -> onEdt(() -> current() != null));
                 PdfSignDialog form = edt(PdfSignDesktopSmokeTest::current);
@@ -53,14 +56,30 @@ class PdfSignDesktopSmokeTest {
                     return null;
                 });
                 await(() -> onEdt(() -> optionPane() != null));
-                edt(() -> { dismissOption(); return null; });
+                edt(() -> {
+                    dismissOption();
+                    return null;
+                });
                 await(() -> onEdt(() -> !controller.isRunning() && form.load.isEnabled()));
-                edt(() -> { assertFalse(form.sign.isEnabled()); form.password.setText("test-password"); form.load.doClick(); return null; });
+                edt(() -> {
+                    assertFalse(form.sign.isEnabled());
+                    form.password.setText("test-password");
+                    form.load.doClick();
+                    return null;
+                });
                 await(() -> onEdt(() -> !controller.isRunning() && form.identities.getItemCount() == 1));
-                edt(() -> { assertTrue(form.sign.isEnabled()); form.previewButton.doClick(); return null; });
+                edt(() -> {
+                    assertTrue(form.sign.isEnabled());
+                    form.previewButton.doClick();
+                    return null;
+                });
                 await(() -> onEdt(() -> !controller.isRunning() && form.preview.hasPage()));
                 if (dark) {
-                    edt(() -> { form.visibleStamp.doClick(); form.extra.setText("Aprovação — área financeira"); return null; });
+                    edt(() -> {
+                        form.visibleStamp.doClick();
+                        form.extra.setText("Aprovação — área financeira");
+                        return null;
+                    });
                     SwingUtilities.invokeLater(form.image::doClick);
                     selectFile(image);
                     await(() -> onEdt(() -> !controller.isRunning() && form.imageName.getText().equals("logo.png")));
@@ -81,14 +100,21 @@ class PdfSignDesktopSmokeTest {
                         return null;
                     });
                     await(() -> onEdt(() -> !controller.isRunning() && form.preview.hasPage()));
-                    edt(() -> { form.page.setValue(2); return null; });
+                    edt(() -> {
+                        form.page.setValue(2);
+                        return null;
+                    });
                     await(() -> onEdt(() -> !controller.isRunning() && form.preview.hasPage()));
                 }
                 Path screenshots = Path.of("target", "desktop-preview"); Files.createDirectories(screenshots);
                 edt(() -> {
                     BufferedImage screenshot = new BufferedImage(form.getWidth(), form.getHeight(), BufferedImage.TYPE_INT_RGB);
                     Graphics2D graphics = screenshot.createGraphics();
-                    try { form.paint(graphics); } finally { graphics.dispose(); }
+                    try {
+                        form.paint(graphics);
+                    } finally {
+                        graphics.dispose();
+                    }
                     ImageIO.write(screenshot, "png", screenshots.resolve("pdf-sign-" + (dark ? "dark" : "light") + ".png").toFile());
                     return null;
                 });
@@ -98,7 +124,11 @@ class PdfSignDesktopSmokeTest {
                 await(() -> onEdt(() -> optionPane() != null));
                 assertTrue(Files.exists(output), "Success should publish the signed PDF");
                 PdfSigningServiceTest.verify(output, 1);
-                edt(() -> { dismissOption(); assertEquals(0, form.password.getPassword().length); return null; });
+                edt(() -> {
+                    dismissOption();
+                    assertEquals(0, form.password.getPassword().length);
+                    return null;
+                });
                 await(() -> onEdt(() -> !controller.isRunning()));
                 CountDownLatch closed = new CountDownLatch(1);
                 edt(() -> {
@@ -115,13 +145,21 @@ class PdfSignDesktopSmokeTest {
                 });
             }
         } finally {
-            edt(() -> { for (Window window : Window.getWindows()) window.dispose(); return null; });
+            edt(() -> {
+                for (Window window : Window.getWindows()) window.dispose();
+                return null;
+            });
         }
     }
 
     private static void selectFile(Path path) throws Exception {
         await(() -> onEdt(() -> fileChooser() != null));
-        edt(() -> { JFileChooser chooser = fileChooser(); chooser.setSelectedFile(path.toFile()); chooser.approveSelection(); return null; });
+        edt(() -> {
+            JFileChooser chooser = fileChooser();
+            chooser.setSelectedFile(path.toFile());
+            chooser.approveSelection();
+            return null;
+        });
     }
 
     private static PdfSignDialog current() {
@@ -169,7 +207,11 @@ class PdfSignDesktopSmokeTest {
     }
 
     private static boolean onEdt(Callable<Boolean> call) {
-        try { return edt(call); } catch (Exception ex) { throw new AssertionError(ex); }
+        try {
+            return edt(call);
+        } catch (Exception ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
@@ -177,4 +219,5 @@ class PdfSignDesktopSmokeTest {
         while (!condition.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(25);
         assertTrue(condition.getAsBoolean(), "Timed out waiting for desktop flow");
     }
+
 }

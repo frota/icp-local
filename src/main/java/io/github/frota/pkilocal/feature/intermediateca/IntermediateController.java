@@ -80,7 +80,10 @@ public final class IntermediateController {
     }
 
     private void showForm(List<io.github.frota.pkilocal.feature.rootca.RootEntry> available) {
-        if (available.isEmpty()) { JOptionPane.showMessageDialog(panel, text("intermediate.noIssuers")); return; }
+        if (available.isEmpty()) {
+            JOptionPane.showMessageDialog(panel, text("intermediate.noIssuers"));
+            return;
+        }
         form = new IntermediateForm(panel, available, submission -> {
             var request = submission.request();
             var password = submission.password();
@@ -113,7 +116,8 @@ public final class IntermediateController {
                     var cert = entry.certificate(); cert.checkValidity();
                     if (cert.getBasicConstraints() < 1 || cert.getKeyUsage() == null || !cert.getKeyUsage()[5]) continue;
                     IntermediateCertificateService.signature(cert); available.add(entry);
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) {
+                }
             }
             return null;
         }, () -> SwingUtilities.invokeLater(() -> showForm(available)), null);
@@ -187,8 +191,9 @@ public final class IntermediateController {
                 Arrays.fill(password, '\0');
                 return;
             }
-        } else
+        } else {
             password = new char[0];
+        }
         run(() -> {
             try {
                 boolean replace = false;
@@ -239,10 +244,11 @@ public final class IntermediateController {
                     Thread.currentThread().interrupt();
                     report(ex);
                 } catch (ExecutionException ex) {
-                    if (ex.getCause() instanceof CancellationException)
+                    if (ex.getCause() instanceof CancellationException) {
                         status.accept(text("status.cancelled"));
-                    else
+                    } else {
                         report(ex.getCause());
+                    }
                 } finally {
                     worker = null;
                     panel.setBusy(false);
@@ -268,10 +274,11 @@ public final class IntermediateController {
         String key = "certificate.error.openFolder".equals(ex.getMessage()) ? "certificate.error.openFolder"
                 : ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("intermediate.validation.") ? ex.getMessage()
                 : ex instanceof IntermediateRepository.InvalidPasswordException || ex instanceof io.github.frota.pkilocal.feature.rootca.RootRepository.InvalidPasswordException ? "intermediate.error.password" : "intermediate.error.operation";
-        if (form != null && key.startsWith("intermediate.validation."))
+        if (form != null && key.startsWith("intermediate.validation.")) {
             form.showValidation(key);
-        else
+        } else {
             JOptionPane.showMessageDialog(form == null ? panel : form, text(key), text("error.title"), JOptionPane.ERROR_MESSAGE);
+        }
     }
 
 }

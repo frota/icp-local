@@ -98,7 +98,8 @@ public final class RootRepository {
         }
     }
 
-    public record Issuer(java.security.PrivateKey privateKey, X509Certificate certificate) {}
+    public record Issuer(java.security.PrivateKey privateKey, X509Certificate certificate) {
+    }
 
     public Issuer unlock(UUID id, char[] password) throws Exception {
         RootEntry entry = list().stream().filter(e -> e.id().equals(id) && !e.damaged()).findFirst()
@@ -115,7 +116,9 @@ public final class RootRepository {
             signature.initVerify(entry.certificate().getPublicKey()); signature.update(challenge);
             if (!signature.verify(signed)) throw new java.security.KeyStoreException("Key mismatch");
             return new Issuer(privateKey, entry.certificate());
-        } catch (Exception ex) { throw new InvalidPasswordException(ex); }
+        } catch (Exception ex) {
+            throw new InvalidPasswordException(ex);
+        }
     }
 
     public void rename(UUID id, String name) throws IOException {
@@ -157,16 +160,18 @@ public final class RootRepository {
             } catch (Exception ex) {
                 throw new InvalidPasswordException(ex);
             }
-        } else
+        } else {
             data = format == ExportFormat.DER ? entry.certificate().getEncoded()
                     : RootCertificateService.pem(entry.certificate()).getBytes(StandardCharsets.UTF_8);
+        }
         Path temporary = Files.createTempFile(parent, ".root-export-", ".tmp");
         try {
             Files.write(temporary, data);
-            if (replace)
+            if (replace) {
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            else
+            } else {
                 Files.move(temporary, target); // no replacement when the chooser did not authorize it
+            }
         } finally {
             Files.deleteIfExists(temporary);
         }
@@ -208,11 +213,9 @@ public final class RootRepository {
     }
 
     public static final class InvalidPasswordException extends IOException {
-
         InvalidPasswordException(Throwable cause) {
             super("Cannot unlock identity", cause);
         }
-
     }
 
 }

@@ -24,7 +24,9 @@ public final class IntermediateRepository {
     }
 
     public record Issuer(java.security.PrivateKey privateKey, List<X509Certificate> chain) {
-        public Issuer { chain = List.copyOf(chain); }
+        public Issuer {
+            chain = List.copyOf(chain);
+        }
     }
 
     /** Public chain can be inspected without unlocking the issuer's private key. */
@@ -42,7 +44,9 @@ public final class IntermediateRepository {
         try {
             if (password == null || password.length == 0) throw new IllegalArgumentException("Empty password");
             KeyStore store = KeyStore.getInstance("PKCS12", IntermediateCertificateService.PROVIDER);
-            try (var input = Files.newInputStream(path(id).resolve("identity.p12"))) { store.load(input, password); }
+            try (var input = Files.newInputStream(path(id).resolve("identity.p12"))) {
+                store.load(input, password);
+            }
             var storedChain = store.getCertificateChain("intermediate");
             if (storedChain == null || !chain.equals(Arrays.asList(storedChain))) throw new java.security.KeyStoreException("Chain mismatch");
             if (!(store.getKey("intermediate", password) instanceof java.security.PrivateKey key)) throw new java.security.KeyStoreException("Missing private key");
@@ -52,7 +56,9 @@ public final class IntermediateRepository {
             signature.initVerify(chain.get(0).getPublicKey()); signature.update(challenge);
             if (!signature.verify(signed)) throw new java.security.KeyStoreException("Key mismatch");
             return new Issuer(key, chain);
-        } catch (Exception ex) { throw new InvalidPasswordException(ex); }
+        } catch (Exception ex) {
+            throw new InvalidPasswordException(ex);
+        }
     }
 
     public Path directory(UUID id) throws IOException {
@@ -175,16 +181,18 @@ public final class IntermediateRepository {
             } catch (Exception ex) {
                 throw new InvalidPasswordException(ex);
             }
-        } else
+        } else {
             data = format == ExportFormat.DER ? entry.certificate().getEncoded()
                     : IntermediateCertificateService.pem(entry.certificate()).getBytes(StandardCharsets.UTF_8);
+        }
         Path temporary = Files.createTempFile(parent, ".root-export-", ".tmp");
         try {
             Files.write(temporary, data);
-            if (replace)
+            if (replace) {
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            else
+            } else {
                 Files.move(temporary, target); // no replacement when the chooser did not authorize it
+            }
         } finally {
             Files.deleteIfExists(temporary);
         }

@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CertificateContextMenuTest {
+
     @Test
     void targetsClickedRowAfterSortingAndFilteringAndIgnoresEmptySpace() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -24,7 +25,8 @@ class CertificateContextMenuTest {
             table.setRowSelectionInterval(0, 0);
             AtomicInteger shown = new AtomicInteger();
             var menu = new CertificateContextMenu(table, new JButton(), new JButton(), new JButton(), new JMenuItem()) {
-                @Override public void show(Component source, int x, int y) {
+                @Override
+                public void show(Component source, int x, int y) {
                     assertEquals("C", table.getValueAt(table.getSelectedRow(), 0));
                     shown.incrementAndGet();
                 }
@@ -74,8 +76,12 @@ class CertificateContextMenuTest {
             // Dispatch only to our handler: native table handlers can require a display.
             if (!listener.getClass().getName().startsWith(CertificateContextMenu.class.getName() + "$"))
                 continue;
-            if (id == MouseEvent.MOUSE_PRESSED) listener.mousePressed(event);
-            else listener.mouseReleased(event);
+            if (id == MouseEvent.MOUSE_PRESSED) {
+                listener.mousePressed(event);
+            } else {
+                listener.mouseReleased(event);
+            }
         }
     }
+
 }

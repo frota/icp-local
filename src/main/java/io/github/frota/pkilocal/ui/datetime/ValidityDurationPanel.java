@@ -12,7 +12,9 @@ public final class ValidityDurationPanel extends JPanel {
     private final JButton apply = new JButton(text("date.apply"));
     private int maximumYears;
 
-    public ValidityDurationPanel() { this(20, 100); }
+    public ValidityDurationPanel() {
+        this(20, 100);
+    }
 
     public ValidityDurationPanel(int initialYears, int maximumYears) {
         super(new MigLayout("insets 0", "[90!][pref][pref]"));

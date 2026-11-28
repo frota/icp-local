@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public final class P12IdentitySource {
+
     /** Does not retain or change the caller's password. The caller must clear its buffer. */
     public List<SigningIdentity> load(Path path, char[] password, BooleanSupplier cancelled) throws Exception {
         var result = new ArrayList<SigningIdentity>();
@@ -51,6 +52,7 @@ public final class P12IdentitySource {
     }
 
     private static final class Identity implements SigningIdentity {
+
         private final String alias;
         private final List<X509Certificate> chain;
         private PrivateKey key;
@@ -88,5 +90,7 @@ public final class P12IdentitySource {
             // Dropping the last application reference releases the key for GC; Java cannot guarantee zeroization of provider keys.
             key = null;
         }
+
     }
+
 }

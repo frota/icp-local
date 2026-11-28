@@ -14,6 +14,7 @@ public class CertificateContextMenu extends JPopupMenu {
         addSeparator();
         add(openFolder);
         table.addMouseListener(new MouseAdapter() {
+
             private boolean shownOnPress;
 
             @Override
@@ -38,6 +39,7 @@ public class CertificateContextMenu extends JPopupMenu {
                 show(table, event.getX(), event.getY());
                 return true;
             }
+
         });
     }
 
@@ -48,4 +50,5 @@ public class CertificateContextMenu extends JPopupMenu {
         item.addActionListener(e -> button.doClick(0));
         return item;
     }
+
 }

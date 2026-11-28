@@ -33,15 +33,17 @@ final class WebsiteForm extends JDialog {
     private final JPasswordField issuerPassword = new JPasswordField();
     private final JLabel issuerInfo = new JLabel(), signature = new JLabel();
     private boolean busy, closing;
-    record Submission(WebsiteRequest request, char[] password, char[] issuerPassword) {}
 
+    record Submission(WebsiteRequest request, char[] password, char[] issuerPassword) {
+    }
 
     WebsiteForm(Component owner, java.util.List<WebsiteIssuerService.Choice> issuers, java.util.function.Consumer<Submission> submit, Runnable cancelTask) {
         super(SwingUtilities.getWindowAncestor(owner), text("website.form.title"), ModalityType.APPLICATION_MODAL);
         this.cancelTask = cancelTask;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         issuer.setRenderer(new DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
                 return super.getListCellRendererComponent(list, value instanceof WebsiteIssuerService.Choice entry ? entry.toString() : "", index, selected, focus);
             }
         });
@@ -98,11 +100,16 @@ final class WebsiteForm extends JDialog {
             try {
                 if (secret.length == 0 || !Arrays.equals(secret, repeated))
                     throw WebsiteRequest.invalid("password");
-                if (issuerSecret.length == 0) throw WebsiteRequest.invalid("issuerPassword");
-                WebsiteRequest request = new WebsiteRequest(name.getText(), cn.getText(), List.of(dns.getText().split("\\R")), List.of(ips.getText().split("\\R")), start.value(),
+                if (issuerSecret.length == 0)
+                    throw WebsiteRequest.invalid("issuerPassword");
+                WebsiteRequest request = new WebsiteRequest(
+                        name.getText(), cn.getText(), List.of(dns.getText().split("\\R")), List.of(ips.getText().split("\\R")), start.value(),
                         end.value(), (WebsiteProfile) profile.getSelectedItem(), selectedIssuer().reference());
-                try { WebsiteCertificateService.validateValidity(request, selectedIssuer().chain()); }
-                catch (Exception invalid) { throw WebsiteRequest.invalid("validity"); }
+                try {
+                    WebsiteCertificateService.validateValidity(request, selectedIssuer().chain());
+                } catch (Exception invalid) {
+                    throw WebsiteRequest.invalid("validity");
+                }
                 submit.accept(new Submission(request, secret, issuerSecret));
                 issuerSecret = null;
                 secret = null; // ownership transfers to the worker, which clears it in finally
@@ -151,7 +158,9 @@ final class WebsiteForm extends JDialog {
         if (end.value().isAfter(maximum)) {
             end.setValue(maximum);
             error.setText(text("website.validityAdjusted"));
-        } else error.setText(" ");
+        } else {
+            error.setText(" ");
+        }
     }
 
     private void heading(String key) {
@@ -175,8 +184,9 @@ final class WebsiteForm extends JDialog {
             closing = true;
             cancelTask.run();
             cancel.setEnabled(false);
-        } else
+        } else {
             dispose();
+        }
     }
 
     void setBusy(boolean value) {

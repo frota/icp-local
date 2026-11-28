@@ -11,7 +11,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DirectoryOpenerTest {
-    @TempDir Path directory;
+
+    @TempDir
+    Path directory;
 
     @Test
     void opensExactDirectoryIncludingSpacesAndUnicode() throws Exception {
@@ -40,7 +42,10 @@ class DirectoryOpenerTest {
     @Test
     void propagatesFileManagerFailure() {
         IOException failure = new IOException("File manager failed");
-        var opener = new DirectoryOpener(() -> true, path -> { throw failure; });
+        var opener = new DirectoryOpener(() -> true, path -> {
+            throw failure;
+        });
         assertSame(failure, assertThrows(IOException.class, () -> opener.open(directory)));
     }
+
 }

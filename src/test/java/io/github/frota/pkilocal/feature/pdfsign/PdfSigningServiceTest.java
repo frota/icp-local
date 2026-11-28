@@ -37,7 +37,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PdfSigningServiceTest {
-    @TempDir Path directory;
+
+    @TempDir
+    Path directory;
     static final char[] PASSWORD = "test-password".toCharArray();
     static final Provider PROVIDER = RootCertificateService.PROVIDER;
     static KeyPair rsa, ec;
@@ -122,7 +124,9 @@ class PdfSigningServiceTest {
         publicOnly.load(null, PASSWORD);
         publicOnly.setCertificateEntry("root", root);
         Path empty = directory.resolve("public.p12");
-        try (var out = Files.newOutputStream(empty)) { publicOnly.store(out, PASSWORD); }
+        try (var out = Files.newOutputStream(empty)) {
+            publicOnly.store(out, PASSWORD);
+        }
         assertThrows(IllegalArgumentException.class, () -> identities(empty));
     }
 
@@ -261,7 +265,9 @@ class PdfSigningServiceTest {
                 assertThrows(IllegalArgumentException.class,
                         () -> service.sign(request(input, directory.resolve("rejected.pdf"), loaded.get(0), null, false), () -> false));
                 assertFalse(Files.exists(directory.resolve("rejected.pdf")));
-            } finally { loaded.forEach(SigningIdentity::close); }
+            } finally {
+                loaded.forEach(SigningIdentity::close);
+            }
         }
     }
 
@@ -280,8 +286,11 @@ class PdfSigningServiceTest {
                     } else {
                         PDAcroForm form = new PDAcroForm(doc); doc.getDocumentCatalog().setAcroForm(form);
                         var field = new PDTextField(form); field.setPartialName("locked");
-                        if (scenario == 2) field.setReadOnly(true);
-                        else field.getCOSObject().setItem(COSName.getPDFName("Lock"), new COSDictionary());
+                        if (scenario == 2) {
+                            field.setReadOnly(true);
+                        } else {
+                            field.getCOSObject().setItem(COSName.getPDFName("Lock"), new COSDictionary());
+                        }
                         form.getFields().add(field);
                     }
                     doc.save(restricted.toFile());
@@ -289,7 +298,9 @@ class PdfSigningServiceTest {
                 assertThrows(Exception.class, () -> service.preview(restricted, 0, 1, () -> false));
                 assertThrows(Exception.class, () -> service.sign(request(restricted, directory.resolve("rejected.pdf"), identities.get(0), null, false), () -> false));
             }
-        } finally { identities.forEach(SigningIdentity::close); }
+        } finally {
+            identities.forEach(SigningIdentity::close);
+        }
     }
 
     @Test
@@ -306,4 +317,5 @@ class PdfSigningServiceTest {
         Path broken = directory.resolve("broken.png"); Files.writeString(broken, "not an image");
         assertThrows(Exception.class, () -> PdfSigningService.loadImage(broken));
     }
+
 }

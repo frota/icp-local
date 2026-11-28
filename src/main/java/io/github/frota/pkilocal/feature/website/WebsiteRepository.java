@@ -115,18 +115,29 @@ public final class WebsiteRepository {
 
     private java.security.PrivateKey unlock(WebsiteEntry entry, char[] password) throws Exception {
         try {
-            if (password == null || password.length == 0) throw new IllegalArgumentException("Empty password");
+            if (password == null || password.length == 0)
+                throw new IllegalArgumentException("Empty password");
+
             KeyStore store = KeyStore.getInstance("PKCS12", WebsiteCertificateService.PROVIDER);
-            try (var input = Files.newInputStream(path(entry.id()).resolve("identity.p12"))) { store.load(input, password); }
-            if (!entry.certificate().equals(store.getCertificate("website"))) throw new IOException("Identity mismatch");
+            try (var input = Files.newInputStream(path(entry.id()).resolve("identity.p12"))) {
+                store.load(input, password);
+            }
+
+            if (!entry.certificate().equals(store.getCertificate("website")))
+                throw new IOException("Identity mismatch");
+
             List<X509Certificate> chain = new ArrayList<>();
             chain.add(entry.certificate()); chain.addAll(readChain(path(entry.id())));
             var storedChain = store.getCertificateChain("website");
-            if (storedChain == null || !chain.equals(Arrays.asList(storedChain))) throw new IOException("Chain mismatch");
+            if (storedChain == null || !chain.equals(Arrays.asList(storedChain)))
+                throw new IOException("Chain mismatch");
+
             var key = (java.security.PrivateKey) store.getKey("website", password);
             WebsiteIssuerService.verifyKey(key, entry.certificate());
             return key;
-        } catch (Exception ex) { throw new InvalidPasswordException(ex); }
+        } catch (Exception ex) {
+            throw new InvalidPasswordException(ex);
+        }
     }
 
     public void rename(UUID id, String name) throws IOException {
@@ -173,7 +184,9 @@ public final class WebsiteRepository {
                             .setPRF(org.bouncycastle.openssl.PKCS8Generator.PRF_HMACSHA256)
                             .setIterationCount(100000).setPassword(exportPassword).build();
                     writer.writeObject(new org.bouncycastle.openssl.jcajce.JcaPKCS8Generator(identity, encryptor));
-                } else writer.writeObject(new org.bouncycastle.util.io.pem.PemObject("PRIVATE KEY", identity.getEncoded()));
+                } else {
+                    writer.writeObject(new org.bouncycastle.util.io.pem.PemObject("PRIVATE KEY", identity.getEncoded()));
+                }
             }
             data = output.toString().getBytes(StandardCharsets.UTF_8);
         } else if (format == ExportFormat.CHAIN || format == ExportFormat.FULLCHAIN) {
@@ -183,16 +196,18 @@ public final class WebsiteRepository {
             for (int i = 0; i < chain.size() - (format == ExportFormat.FULLCHAIN ? 1 : 0); i++)
                 output.append(WebsiteCertificateService.pem(chain.get(i)));
             data = output.toString().getBytes(StandardCharsets.UTF_8);
-        } else
+        } else {
             data = format == ExportFormat.DER ? entry.certificate().getEncoded()
                     : WebsiteCertificateService.pem(entry.certificate()).getBytes(StandardCharsets.UTF_8);
+        }
         Path temporary = Files.createTempFile(parent, ".website-export-", ".tmp");
         try {
             Files.write(temporary, data);
-            if (replace)
+            if (replace) {
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            else
+            } else {
                 Files.move(temporary, target); // no replacement when the chooser did not authorize it
+            }
         } finally {
             Files.deleteIfExists(temporary);
             Arrays.fill(data, (byte) 0);

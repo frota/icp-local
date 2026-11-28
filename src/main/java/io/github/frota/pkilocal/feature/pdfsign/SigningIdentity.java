@@ -7,6 +7,7 @@ import java.util.List;
 
 /** A signing operation, rather than an exportable key: future token sources can implement this contract. */
 public interface SigningIdentity extends AutoCloseable {
+
     String alias();
 
     List<X509Certificate> chain();
@@ -19,4 +20,5 @@ public interface SigningIdentity extends AutoCloseable {
 
     @Override
     void close();
+
 }

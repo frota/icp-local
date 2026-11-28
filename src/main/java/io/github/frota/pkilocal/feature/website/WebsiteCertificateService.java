@@ -15,17 +15,25 @@ import java.time.*;
 import java.util.*;
 
 public final class WebsiteCertificateService {
+
     public static final Provider PROVIDER = IntermediateCertificateService.PROVIDER;
+
     public record Material(KeyPair keys, X509Certificate certificate, List<X509Certificate> issuers) {
-        public Material { issuers = List.copyOf(issuers); }
+        public Material {
+            issuers = List.copyOf(issuers);
+        }
     }
+
     public Material generate(WebsiteRequest request, WebsiteIssuerService.Material issuer) throws Exception {
         validateValidity(request, issuer.chain());
         WebsiteIssuerService.verifyKey(issuer.privateKey(), issuer.certificate());
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == WebsiteProfile.EC_256) generator.initialize(new ECGenParameterSpec("secp256r1"), random);
-        else generator.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4), random);
+        if (request.profile() == WebsiteProfile.EC_256) {
+            generator.initialize(new ECGenParameterSpec("secp256r1"), random);
+        } else {
+            generator.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4), random);
+        }
         KeyPair keys = generator.generateKeyPair();
         var subject = new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.CN, request.commonName()).build();
         var builder = new JcaX509v3CertificateBuilder(X500Name.getInstance(issuer.certificate().getSubjectX500Principal().getEncoded()),
@@ -46,6 +54,7 @@ public final class WebsiteCertificateService {
         certificate.verify(issuer.certificate().getPublicKey(), PROVIDER);
         return new Material(keys, certificate, issuer.chain());
     }
+
     public static String signature(X509Certificate issuer) {
         return switch (issuer.getPublicKey().getAlgorithm()) {
             case "EC", "ECDSA" -> "SHA256withECDSA";
@@ -53,15 +62,21 @@ public final class WebsiteCertificateService {
             default -> throw WebsiteRequest.invalid("issuer");
         };
     }
+
     public static Instant maximum(Instant start, List<X509Certificate> chain) {
         Instant result = start.atOffset(ZoneOffset.UTC).plusYears(5).toInstant();
         for (var certificate : chain) if (certificate.getNotAfter().toInstant().isBefore(result)) result = certificate.getNotAfter().toInstant();
         return result;
     }
+
     public static void validateValidity(WebsiteRequest request, List<X509Certificate> chain) throws Exception {
         WebsiteIssuerService.validateChain(chain, true);
         if (request.notAfter().isAfter(maximum(request.notBefore(), chain))) throw WebsiteRequest.invalid("validity");
         for (var certificate : chain) if (request.notBefore().isBefore(certificate.getNotBefore().toInstant())) throw WebsiteRequest.invalid("validity");
     }
-    public static String pem(X509Certificate certificate) throws java.io.IOException { return IntermediateCertificateService.pem(certificate); }
+
+    public static String pem(X509Certificate certificate) throws java.io.IOException {
+        return IntermediateCertificateService.pem(certificate);
+    }
+
 }

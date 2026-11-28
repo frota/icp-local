@@ -203,8 +203,9 @@ public final class IcpRepository {
                         .setPRF(org.bouncycastle.openssl.PKCS8Generator.PRF_HMACSHA256)
                         .setIterationCount(100000).setPassword(exportPassword).build();
                     writer.writeObject(new org.bouncycastle.openssl.jcajce.JcaPKCS8Generator(identity, encryptor));
-                } else
+                } else {
                     writer.writeObject(new org.bouncycastle.util.io.pem.PemObject("PRIVATE KEY", identity.getEncoded()));
+                }
             }
             data = output.toString().getBytes(StandardCharsets.UTF_8);
         } else if (format == ExportFormat.CHAIN || format == ExportFormat.FULLCHAIN) {
@@ -215,16 +216,18 @@ public final class IcpRepository {
             for (int i = 0; i < chain.size() - (format == ExportFormat.FULLCHAIN ? 1 : 0); i++)
                 output.append(IcpCertificateService.pem(chain.get(i)));
             data = output.toString().getBytes(StandardCharsets.UTF_8);
-        } else
+        } else {
             data = format == ExportFormat.DER ? entry.certificate().getEncoded()
                 : IcpCertificateService.pem(entry.certificate()).getBytes(StandardCharsets.UTF_8);
+        }
         Path temporary = Files.createTempFile(parent, ".icp-export-", ".tmp");
         try {
             Files.write(temporary, data);
-            if (replace)
+            if (replace) {
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            else
+            } else {
                 Files.move(temporary, target); // no replacement when the chooser did not authorize it
+            }
         } finally {
             Files.deleteIfExists(temporary);
             Arrays.fill(data, (byte) 0);

@@ -80,7 +80,10 @@ public final class WebsiteController {
     }
 
     private void showForm(List<WebsiteIssuerService.Choice> available) {
-        if (available.isEmpty()) { JOptionPane.showMessageDialog(panel, text("website.noIssuers")); return; }
+        if (available.isEmpty()) {
+            JOptionPane.showMessageDialog(panel, text("website.noIssuers"));
+            return;
+        }
         form = new WebsiteForm(panel, available, submission -> {
             var request = submission.request();
             var password = submission.password();
@@ -187,14 +190,19 @@ public final class WebsiteController {
                 Arrays.fill(password, '\0');
                 return;
             }
-        } else
+        } else {
             password = new char[0];
+        }
         char[] protectedPassword = null;
         if (format == WebsiteRepository.ExportFormat.PRIVATE_KEY) {
             String[] protection = {text("website.export.encrypted"), text("website.export.unencrypted")};
-            int selected = JOptionPane.showOptionDialog(panel, text("website.export.protection"), text("website.export"),
+            int selected = JOptionPane.showOptionDialog(
+                    panel, text("website.export.protection"), text("website.export"),
                     JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, protection, protection[0]);
-            if (selected < 0) { Arrays.fill(password, '\0'); return; }
+            if (selected < 0) {
+                Arrays.fill(password, '\0');
+                return;
+            }
             if (selected == 0) {
                 JPasswordField secret = new JPasswordField(), repeated = new JPasswordField();
                 JPanel fields = new JPanel(new java.awt.GridLayout(0, 1, 4, 4));
@@ -239,6 +247,7 @@ public final class WebsiteController {
     private void run(Callable<UUID> action, Runnable success, UUID selection) {
         if (isRunning())
             return;
+
         cancelled.set(false);
         panel.setBusy(true);
         status.accept(text("status.running"));
@@ -265,10 +274,11 @@ public final class WebsiteController {
                     Thread.currentThread().interrupt();
                     report(ex);
                 } catch (ExecutionException ex) {
-                    if (ex.getCause() instanceof CancellationException)
+                    if (ex.getCause() instanceof CancellationException) {
                         status.accept(text("status.cancelled"));
-                    else
+                    } else {
                         report(ex.getCause());
+                    }
                 } finally {
                     worker = null;
                     panel.setBusy(false);
@@ -294,10 +304,11 @@ public final class WebsiteController {
         String key = "certificate.error.openFolder".equals(ex.getMessage()) ? "certificate.error.openFolder"
                 : ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("website.validation.") ? ex.getMessage()
                 : ex instanceof WebsiteRepository.InvalidPasswordException || ex instanceof io.github.frota.pkilocal.feature.rootca.RootRepository.InvalidPasswordException || ex instanceof io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository.InvalidPasswordException ? "website.error.password" : "website.error.operation";
-        if (form != null && key.startsWith("website.validation."))
+        if (form != null && key.startsWith("website.validation.")) {
             form.showValidation(key);
-        else
+        } else {
             JOptionPane.showMessageDialog(form == null ? panel : form, text(key), text("error.title"), JOptionPane.ERROR_MESSAGE);
+        }
     }
 
 }

@@ -198,8 +198,9 @@ public final class IcpController {
                 Arrays.fill(password, '\0');
                 return;
             }
-        } else
+        } else {
             password = new char[0];
+        }
         char[] protectedPassword = null;
         if (format == IcpRepository.ExportFormat.PRIVATE_KEY) {
             String[] protection = {
@@ -287,10 +288,11 @@ public final class IcpController {
                     Thread.currentThread().interrupt();
                     report(ex);
                 } catch (ExecutionException ex) {
-                    if (ex.getCause() instanceof CancellationException)
+                    if (ex.getCause() instanceof CancellationException) {
                         status.accept(text("status.cancelled"));
-                    else
+                    } else {
                         report(ex.getCause());
+                    }
                 } finally {
                     worker = null;
                     panel.setBusy(false);
@@ -319,10 +321,11 @@ public final class IcpController {
               || ex instanceof io.github.frota.pkilocal.feature.rootca.RootRepository.InvalidPasswordException
               || ex instanceof io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository.InvalidPasswordException
                 ? "icp.error.password" : "icp.error.operation";
-        if (form != null && key.startsWith("icp.validation."))
+        if (form != null && key.startsWith("icp.validation.")) {
             form.showValidation(key);
-        else
+        } else {
             JOptionPane.showMessageDialog(form == null ? panel : form, text(key), text("error.title"), JOptionPane.ERROR_MESSAGE);
+        }
     }
 
 }

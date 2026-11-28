@@ -161,8 +161,9 @@ public final class RootController {
                 Arrays.fill(password, '\0');
                 return;
             }
-        } else
+        } else {
             password = new char[0];
+        }
         run(() -> {
             try {
                 boolean replace = false;
@@ -213,10 +214,11 @@ public final class RootController {
                     Thread.currentThread().interrupt();
                     report(ex);
                 } catch (ExecutionException ex) {
-                    if (ex.getCause() instanceof CancellationException)
+                    if (ex.getCause() instanceof CancellationException) {
                         status.accept(text("status.cancelled"));
-                    else
+                    } else {
                         report(ex.getCause());
+                    }
                 } finally {
                     worker = null;
                     panel.setBusy(false);
@@ -242,10 +244,11 @@ public final class RootController {
         String key = "certificate.error.openFolder".equals(ex.getMessage()) ? "certificate.error.openFolder"
                 : ex instanceof IllegalArgumentException && ex.getMessage() != null && ex.getMessage().startsWith("root.validation.") ? ex.getMessage()
                 : ex instanceof RootRepository.InvalidPasswordException ? "root.error.password" : "root.error.operation";
-        if (form != null && key.startsWith("root.validation."))
+        if (form != null && key.startsWith("root.validation.")) {
             form.showValidation(key);
-        else
+        } else {
             JOptionPane.showMessageDialog(form == null ? panel : form, text(key), text("error.title"), JOptionPane.ERROR_MESSAGE);
+        }
     }
 
 }

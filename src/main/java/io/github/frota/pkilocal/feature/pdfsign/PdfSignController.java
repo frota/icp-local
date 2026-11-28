@@ -23,6 +23,7 @@ import static io.github.frota.pkilocal.ui.Messages.text;
 
 /** Owns worker lifetimes, cancellation and sensitive material; UI updates always run on the EDT. */
 public final class PdfSignController {
+
     private static final Logger LOG = Logger.getLogger(PdfSignController.class.getName());
     private final PdfSigningService service;
     private final P12IdentitySource identities;
@@ -77,9 +78,15 @@ public final class PdfSignController {
         });
         dialog.load.addActionListener(e -> loadIdentities());
         dialog.previewButton.addActionListener(e -> requestPreview());
-        dialog.page.addChangeListener(e -> { if (!updatingPage) requestPreview(); });
+        dialog.page.addChangeListener(e -> {
+            if (!updatingPage)
+                requestPreview();
+        });
         dialog.zoom.addActionListener(e -> requestPreview());
-        dialog.visibleStamp.addActionListener(e -> { dialog.refreshEnabled(); refreshStamp(); });
+        dialog.visibleStamp.addActionListener(e -> {
+            dialog.refreshEnabled();
+            refreshStamp();
+        });
         dialog.identities.addActionListener(e -> refreshStamp());
         PdfSignDialog.changed(dialog.extra, this::refreshStamp);
         dialog.preview.onResize(this::refreshStamp);
@@ -181,7 +188,8 @@ public final class PdfSignController {
             dialog.imageName.setText(selected.getFileName().toString());
             dialog.imageName.setToolTipText(selected.toString());
             refreshStamp();
-        }, result -> {}, true);
+        }, result -> {
+        }, true);
     }
 
     private void cancelPreview() {
@@ -212,7 +220,8 @@ public final class PdfSignController {
                 dialog.preview.showPage(result);
                 dialog.refreshEnabled();
                 refreshStamp();
-            }, result -> {}, false);
+            }, result -> {
+            }, false);
         } catch (Exception ex) {
             error(ex);
         }
@@ -275,7 +284,8 @@ public final class PdfSignController {
             }, result -> {
                 dialog.password.setText("");
                 showSuccess(result);
-            }, result -> {}, true);
+            }, result -> {
+            }, true);
         } catch (Exception ex) {
             error(ex);
         }
@@ -295,7 +305,9 @@ public final class PdfSignController {
                     new DirectoryOpener().open(output.toAbsolutePath().getParent());
                 }
                 return output;
-            }, result -> {}, result -> {}, true);
+            }, result -> {
+            }, result -> {
+            }, true);
         }
     }
 
@@ -346,6 +358,7 @@ public final class PdfSignController {
     }
 
     private final class Job<T> extends SwingWorker<T, Void> {
+
         private final AtomicBoolean cancelled = new AtomicBoolean();
         private final Operation<T> operation;
         private final Consumer<T> success, discard;
@@ -370,10 +383,11 @@ public final class PdfSignController {
                 dialog.setBusy(false, text("status.ready"));
             try {
                 T result = get();
-                if (closing || cancelled.get())
+                if (closing || cancelled.get()) {
                     discard.accept(result);
-                else
+                } else {
                     success.accept(result);
+                }
             } catch (ExecutionException ex) {
                 if (!closing && !cancelled.get() && !(ex.getCause() instanceof java.util.concurrent.CancellationException))
                     error(ex.getCause());
@@ -385,5 +399,7 @@ public final class PdfSignController {
                 finishClose();
             }
         }
+
     }
+
 }

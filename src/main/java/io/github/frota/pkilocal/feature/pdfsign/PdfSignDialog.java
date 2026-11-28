@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import static io.github.frota.pkilocal.ui.Messages.text;
 
 final class PdfSignDialog extends JDialog {
+
     final JTextField pdf = new JTextField(), p12 = new JTextField();
     final JPasswordField password = new JPasswordField();
     final JButton choosePdf = new JButton(text("pdf.browse")), chooseP12 = new JButton(text("pdf.browse"));
@@ -119,9 +120,21 @@ final class PdfSignDialog extends JDialog {
 
     static void changed(javax.swing.text.JTextComponent field, Runnable callback) {
         field.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { callback.run(); }
-            @Override public void removeUpdate(DocumentEvent e) { callback.run(); }
-            @Override public void changedUpdate(DocumentEvent e) { callback.run(); }
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                callback.run();
+            }
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                callback.run();
+            }
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                callback.run();
+            }
+
         });
     }
+
 }

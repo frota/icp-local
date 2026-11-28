@@ -43,9 +43,9 @@ class RootCertificateServiceTest {
         assertTrue(cert.getKeyUsage()[6]);
         assertFalse(cert.getKeyUsage()[0]);
         assertEquals(profile == RootProfile.RSA_4096 ? "1.2.840.113549.1.1.13" : "1.2.840.10045.4.3.4", cert.getSigAlgOID());
-        if (profile == RootProfile.RSA_4096)
+        if (profile == RootProfile.RSA_4096) {
             assertEquals(4096, ((RSAPublicKey) cert.getPublicKey()).getModulus().bitLength());
-        else {
+        } else {
             assertNamedBrainpool(cert);
             var keyInfo = PrivateKeyInfo.getInstance(material.keys().getPrivate().getEncoded());
             assertEquals(new ASN1ObjectIdentifier("1.3.36.3.3.2.8.1.1.13"), keyInfo.getPrivateKeyAlgorithm().getParameters());

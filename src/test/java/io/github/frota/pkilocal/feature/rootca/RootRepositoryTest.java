@@ -82,12 +82,13 @@ class RootRepositoryTest {
                 signer.initVerify(certificate.getPublicKey());
                 signer.update(message);
                 assertTrue(signer.verify(signature));
-            } else
+            } else {
                 try (var input = Files.newInputStream(target)) {
                     var certificate = (X509Certificate) CertificateFactory.getInstance("X.509", "SUN").generateCertificate(input);
                     assertEquals(material.certificate(), certificate);
                     RootCertificateServiceTest.assertNamedBrainpool(certificate);
                 }
+            }
         }
         reopened.delete(id);
         assertTrue(reopened.list().isEmpty());

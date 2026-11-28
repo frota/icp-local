@@ -9,6 +9,7 @@ import static io.github.frota.pkilocal.ui.Messages.text;
 
 /** Mouse coordinates are converted to page points; zoom never changes the stored rectangle. */
 final class PdfPreviewPanel extends JPanel {
+
     private PdfSigningService.PagePreview page;
     private BufferedImage stampImage;
     private String stampError;
@@ -16,13 +17,15 @@ final class PdfPreviewPanel extends JPanel {
     private float x = 20, y = 20, width = 260, height = 96;
     private Point pressed;
     private float startX, startY, startW, startH;
-    private Runnable resized = () -> {};
+    private Runnable resized = () -> {
+    };
 
     PdfPreviewPanel() {
         setName("pdf.preview");
         setBackground(new Color(100, 100, 100));
         setPreferredSize(new Dimension(540, 480));
         var mouse = new MouseAdapter() {
+
             @Override
             public void mousePressed(MouseEvent event) {
                 if (!isEnabled() || page == null || !visibleStamp)
@@ -65,6 +68,7 @@ final class PdfPreviewPanel extends JPanel {
                 setCursor(Cursor.getPredefinedCursor(visibleStamp && page != null && rectangle().contains(event.getPoint())
                         ? Cursor.MOVE_CURSOR : Cursor.DEFAULT_CURSOR));
             }
+
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
@@ -139,4 +143,5 @@ final class PdfPreviewPanel extends JPanel {
             g.dispose();
         }
     }
+
 }
