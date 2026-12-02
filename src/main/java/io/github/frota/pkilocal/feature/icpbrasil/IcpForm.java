@@ -21,7 +21,7 @@ final class IcpForm extends JDialog {
 
     private final JPanel fields = new JPanel(new MigLayout("insets 20, fillx, wrap 2, hidemode 3", "[160:pref][grow,fill]"));
     private final Map<String, JComponent> inputs = new HashMap<>();
-    private final JTextField name = new JTextField(32), cn = new JTextField(32);
+    private final JTextField name = new JTextField(32), cn = new JTextField(32), socialName = new JTextField(32);
     private final JTextField document = new JTextField(), birthDate = new JTextField(), email = new JTextField();
     private final JTextField responsibleName = new JTextField(), responsibleCpf = new JTextField(), responsibleBirthDate = new JTextField();
     private final JComboBox<CertificateType> type;
@@ -73,6 +73,8 @@ final class IcpForm extends JDialog {
         heading("identity");
         field("name", name);
         field("holderName", cn);
+        if (holder == HolderType.CPF)
+            field("socialName", socialName);
         field("document", document);
         labels.get("holderName").setText(text("icp.form.holderName." + holder));
         labels.get("document").setText(text("icp.form.document." + holder));
@@ -146,7 +148,7 @@ final class IcpForm extends JDialog {
                     throw IcpRequest.invalid("password");
                 if (issuerSecret.length == 0)
                     throw IcpRequest.invalid("issuerPassword");
-                IcpRequest request = new IcpRequest(name.getText(), holder, selectedType(), cn.getText(), document.getText(),
+                IcpRequest request = new IcpRequest(name.getText(), holder, selectedType(), cn.getText(), socialName.getText(), document.getText(),
                     holder == HolderType.CPF ? date(birthDate, "birthDate") : null,
                     responsibleName.getText(), responsibleCpf.getText(), holder == HolderType.CNPJ && !selectedType().seal() ? date(responsibleBirthDate,
                     "responsibleBirthDate") : null,

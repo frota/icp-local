@@ -12,7 +12,11 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
@@ -35,11 +39,13 @@ public final class IcpPanel extends JPanel {
     private final IcpTable model = new IcpTable();
     final JTable table = new JTable(model);
     final JMenuItem openFolder = new JMenuItem(text("certificate.openFolder"));
+    private final HolderType holder;
     private boolean busy;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
 
     public IcpPanel(HolderType holder) {
         super(new BorderLayout(0, 12));
+        this.holder = holder;
         setBorder(BorderFactory.createEmptyBorder(20, 20, 16, 20));
         JPanel header = new JPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow,fill]"));
         JLabel title = new JLabel(text("icp.title." + holder));
@@ -163,7 +169,7 @@ public final class IcpPanel extends JPanel {
         details.setCaretPosition(0);
     }
 
-    private static String describe(IcpEntry entry) {
+    private String describe(IcpEntry entry) {
         if (entry.damaged())
             return text("icp.damagedDetail", entry.id(), entry.problem());
         try {
@@ -172,6 +178,11 @@ public final class IcpPanel extends JPanel {
             append(result, "name", entry.name());
             append(result, "type", entry.type());
             append(result, "subject", cert.getSubjectX500Principal().getName());
+            if (holder == HolderType.CPF) {
+                String socialName = socialName(cert);
+                if (!socialName.isEmpty())
+                    append(result, "socialName", socialName);
+            }
             append(result, "issuer", cert.getIssuerX500Principal().getName());
             append(result, "serial", cert.getSerialNumber().toString(16).toUpperCase(Locale.ROOT));
             append(result, "start", DATE.format(cert.getNotBefore().toInstant()));
@@ -201,6 +212,28 @@ public final class IcpPanel extends JPanel {
         } catch (Exception ex) {
             return text("icp.damagedDetail", entry.id(), ex.getClass().getSimpleName());
         }
+    }
+
+    private static String socialName(X509Certificate certificate) {
+        byte[] extension = certificate.getExtensionValue(Extension.subjectAlternativeName.getId());
+        if (extension == null)
+            return "";
+        try {
+            var names = GeneralNames.getInstance(ASN1OctetString.getInstance(extension).getOctets());
+            for (var name : names.getNames()) {
+                if (name.getTagNo() != GeneralName.otherName)
+                    continue;
+                var other = OtherName.getInstance(name.getName());
+                if (IcpCertificateService.SOCIAL_NAME_OID.equals(other.getTypeID())) {
+                    byte[] value = ASN1OctetString.getInstance(other.getValue()).getOctets();
+                    String decoded = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(value)).toString().strip();
+                    return decoded.chars().anyMatch(Character::isISOControl) ? "" : decoded;
+                }
+            }
+        } catch (IllegalArgumentException | IllegalStateException | CharacterCodingException ex) {
+            return "";
+        }
+        return "";
     }
 
     private static void append(StringBuilder result, String key, Object value) {

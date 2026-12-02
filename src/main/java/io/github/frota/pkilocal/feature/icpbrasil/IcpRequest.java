@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * Public input only; passwords are transferred separately to the worker.
  */
-public record IcpRequest(String name, HolderType holder, CertificateType type, String holderName, String document,
+public record IcpRequest(String name, HolderType holder, CertificateType type, String holderName, String socialName, String document,
                          LocalDate birthDate, String responsibleName, String responsibleCpf, LocalDate responsibleBirthDate, String email,
                          Instant notBefore, Instant notAfter, IcpProfile profile, WebsiteIssuerService.Reference issuer,
                          String policyOid, String cpsUrl, List<String> crlUrls, String caIssuersUrl, String ocspUrl) {
@@ -21,6 +21,9 @@ public record IcpRequest(String name, HolderType holder, CertificateType type, S
         if (holder == null || type == null || (holder == HolderType.CPF && type.seal()))
             throw invalid("type");
         holderName = required(holderName, "holderName");
+        socialName = holder == HolderType.CPF ? clean(socialName) : "";
+        if (!socialName.isEmpty())
+            socialName = required(socialName, "socialName");
         document = BrazilianDocument.normalize(document, holder);
         email = type.seal() ? "" : clean(email);
         if (!email.isEmpty() && (!email.matches("[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?") || email.length() > 254))
@@ -69,6 +72,14 @@ public record IcpRequest(String name, HolderType holder, CertificateType type, S
         caIssuersUrl = url(caIssuersUrl, "caIssuers");
         ocspUrl = url(ocspUrl, "ocsp");
         crlUrls = crlUrls == null ? List.of() : crlUrls.stream().map(s -> url(s, "crl")).filter(s -> !s.isEmpty()).distinct().toList();
+    }
+
+    public IcpRequest(String name, HolderType holder, CertificateType type, String holderName, String document,
+                      LocalDate birthDate, String responsibleName, String responsibleCpf, LocalDate responsibleBirthDate, String email,
+                      Instant notBefore, Instant notAfter, IcpProfile profile, WebsiteIssuerService.Reference issuer,
+                      String policyOid, String cpsUrl, List<String> crlUrls, String caIssuersUrl, String ocspUrl) {
+        this(name, holder, type, holderName, "", document, birthDate, responsibleName, responsibleCpf, responsibleBirthDate,
+            email, notBefore, notAfter, profile, issuer, policyOid, cpsUrl, crlUrls, caIssuersUrl, ocspUrl);
     }
 
     private static String clean(String value) {

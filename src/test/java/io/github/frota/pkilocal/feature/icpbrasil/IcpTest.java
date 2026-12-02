@@ -33,7 +33,12 @@ class IcpTest {
     static final LocalDate BIRTH = LocalDate.of(1990, 5, 12);
 
     static IcpRequest request(HolderType holder, CertificateType type, IcpProfile profile, WebsiteIssuerService.Reference issuer, Instant start, Instant end) {
-        return new IcpRequest("Identity", holder, type, "Test Holder", holder == HolderType.CPF ? "52998224725" : "12.ABC.345/01DE-35",
+        return request(holder, type, profile, issuer, start, end, null);
+    }
+
+    private static IcpRequest request(HolderType holder, CertificateType type, IcpProfile profile, WebsiteIssuerService.Reference issuer,
+                                      Instant start, Instant end, String socialName) {
+        return new IcpRequest("Identity", holder, type, "Test Holder", socialName, holder == HolderType.CPF ? "52998224725" : "12.ABC.345/01DE-35",
             BIRTH, "Responsible Person", "52998224725", BIRTH, "test@example.com", start, end, profile, issuer, "", "", List.of(), "", "");
     }
 
@@ -169,6 +174,55 @@ class IcpTest {
                 java.nio.charset.StandardCharsets.UTF_8));
         }
         return result;
+    }
+
+    @Test
+    void socialNameIsOptionalAndSurvivesPkcs12ExportForCpf() throws Exception {
+        var root = new RootCertificateService().generate(rootRequest(RootProfile.EC_512, START, START.plusSeconds(3600)));
+        var issuer = new WebsiteIssuerService.Material(root.keys().getPrivate(), List.of(root.certificate()));
+        var reference = new WebsiteIssuerService.Reference(WebsiteIssuerService.Type.ROOT, UUID.randomUUID());
+        var service = new IcpCertificateService();
+        var repository = new IcpRepository(directory.resolve("data"), HolderType.CPF);
+        for (var type : HolderType.CPF.types()) {
+            var request = request(HolderType.CPF, type, IcpProfile.EC_256, reference, START, START.plusSeconds(60), "  Ágata Conceição  ");
+            assertEquals("Ágata Conceição", request.socialName());
+            var material = service.generate(request, issuer);
+            var subject = X500Name.getInstance(material.certificate().getSubjectX500Principal().getEncoded());
+            assertEquals("Test Holder:52998224725", subject.getRDNs(BCStyle.CN)[0].getFirst().getValue().toString());
+            assertEquals(List.of("Ágata Conceição"), socialNames(material.certificate()));
+
+            UUID id = repository.create(request, material, PASSWORD, () -> false);
+            var reopened = repository.list().stream().filter(entry -> entry.id().equals(id)).findFirst().orElseThrow();
+            Path output = directory.resolve(type.name() + ".p12");
+            repository.export(reopened, IcpRepository.ExportFormat.PKCS12, output, PASSWORD, false);
+            var store = KeyStore.getInstance("PKCS12", IcpCertificateService.PROVIDER);
+            try (var input = Files.newInputStream(output)) {
+                store.load(input, PASSWORD);
+            }
+            assertEquals(List.of("Ágata Conceição"), socialNames((X509Certificate) store.getCertificate("icp")));
+        }
+
+        var blank = request(HolderType.CPF, CertificateType.A1, IcpProfile.EC_256, reference, START, START.plusSeconds(60), " \t ");
+        assertEquals("", blank.socialName());
+        assertTrue(socialNames(service.generate(blank, issuer).certificate()).isEmpty());
+        var company = request(HolderType.CNPJ, CertificateType.A1, IcpProfile.EC_256, reference, START, START.plusSeconds(60), "Ágata");
+        assertEquals("", company.socialName());
+        assertTrue(socialNames(service.generate(company, issuer).certificate()).isEmpty());
+        for (String invalid : List.of("a".repeat(256), "Nome\u0000Social")) {
+            var error = assertThrows(IllegalArgumentException.class, () ->
+                request(HolderType.CPF, CertificateType.A1, IcpProfile.EC_256, reference, START, START.plusSeconds(60), invalid));
+            assertEquals("icp.validation.socialName", error.getMessage());
+        }
+    }
+
+    private static List<String> socialNames(X509Certificate certificate) {
+        var names = GeneralNames.getInstance(extension(certificate, Extension.subjectAlternativeName));
+        return Arrays.stream(names.getNames())
+            .filter(name -> name.getTagNo() == GeneralName.otherName)
+            .map(name -> OtherName.getInstance(name.getName()))
+            .filter(other -> "2.16.76.1.4.3".equals(other.getTypeID().getId()))
+            .map(other -> new String(ASN1OctetString.getInstance(other.getValue()).getOctets(), java.nio.charset.StandardCharsets.UTF_8))
+            .toList();
     }
 
     @Test

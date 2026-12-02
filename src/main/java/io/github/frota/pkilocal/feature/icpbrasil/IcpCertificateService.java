@@ -21,6 +21,7 @@ import java.util.*;
 public final class IcpCertificateService {
 
     public static final Provider PROVIDER = WebsiteCertificateService.PROVIDER;
+    static final ASN1ObjectIdentifier SOCIAL_NAME_OID = new ASN1ObjectIdentifier("2.16.76.1.4.3");
 
     public record Material(KeyPair keys, X509Certificate certificate, List<X509Certificate> issuers) {
 
@@ -69,6 +70,8 @@ public final class IcpCertificateService {
             names.add(other("1", personal(request.birthDate(), request.document())));
             names.add(other("5", "0".repeat(19) + " ".repeat(22)));
             names.add(other("6", "0".repeat(12)));
+            if (!request.socialName().isEmpty())
+                names.add(other(SOCIAL_NAME_OID, request.socialName()));
         } else {
             names.add(other("3", request.document()));
             if (!request.type().seal()) {
@@ -105,9 +108,11 @@ public final class IcpCertificateService {
     }
 
     private static GeneralName other(String suffix, String value) {
-        return new GeneralName(GeneralName.otherName, new DERSequence(new ASN1Encodable[]{
-            new ASN1ObjectIdentifier("2.16.76.1.3." + suffix), new DERTaggedObject(true, 0, new DEROctetString(value.getBytes(StandardCharsets.UTF_8)))
-        }));
+        return other(new ASN1ObjectIdentifier("2.16.76.1.3." + suffix), value);
+    }
+
+    private static GeneralName other(ASN1ObjectIdentifier oid, String value) {
+        return new GeneralName(GeneralName.otherName, new OtherName(oid, new DEROctetString(value.getBytes(StandardCharsets.UTF_8))));
     }
 
     private static String personal(LocalDate birth, String cpf) {

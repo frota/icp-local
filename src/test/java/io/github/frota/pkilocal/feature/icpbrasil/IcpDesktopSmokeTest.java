@@ -105,6 +105,7 @@ class IcpDesktopSmokeTest {
                             "native" : look.getName().toLowerCase(Locale.ROOT).replace(' ', '-')) + ".png").toFile());
                         button(form, "icp.create").doClick();
                         assertEquals(holder, submitted.get().request().holder());
+                        assertEquals(holder == HolderType.CPF ? "Ágata Conceição" : "", submitted.get().request().socialName());
                         assertEquals(holder == HolderType.CPF ? "52998224725" : "12ABC34501DE35", submitted.get().request().document());
                         if (holder == HolderType.CNPJ) {
                             named(form, "icp.type", JComboBox.class).setSelectedItem(CertificateType.SE_S);
@@ -180,6 +181,8 @@ class IcpDesktopSmokeTest {
             onEdt(() -> {
                 assertEquals(1, panel.table.getRowCount());
                 assertNotNull(panel.selected());
+                String details = named(panel, holder.directory() + "Details", JTextArea.class).getText();
+                assertEquals(holder == HolderType.CPF, details.lines().anyMatch("Nome social: Ágata Conceição"::equals));
                 panel.create.doClick();
                 return null;
             });
@@ -208,6 +211,14 @@ class IcpDesktopSmokeTest {
     private static void fill(IcpForm form, HolderType holder) {
         named(form, "icp.name", JTextField.class).setText("Local identity");
         named(form, "icp.holderName", JTextField.class).setText("Test Holder");
+        var socialName = named(form, "icp.socialName", JTextField.class);
+        if (holder == HolderType.CPF) {
+            assertNotNull(socialName);
+            assertTrue(socialName.isVisible());
+            socialName.setText(" Ágata Conceição ");
+        } else {
+            assertNull(socialName);
+        }
         named(form, "icp.document", JTextField.class).setText(holder == HolderType.CPF ? "52998224725" : "12ABC34501DE35");
         named(form, "icp.birthDate", JTextField.class).setText("12/05/1990");
         named(form, "icp.responsibleName", JTextField.class).setText("Responsible Person");
