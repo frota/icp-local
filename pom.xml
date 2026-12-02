@@ -6,7 +6,7 @@
     <artifactId>pki-local</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <name>PKI Local</name>
-    <description>Base reutilizável para aplicações desktop Swing.</description>
+    <description>A Java desktop application for managing a local Public Key Infrastructure (PKI), creating Certificate Authorities (CAs), issuing digital certificates, and digitally signing PDF documents.</description>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
