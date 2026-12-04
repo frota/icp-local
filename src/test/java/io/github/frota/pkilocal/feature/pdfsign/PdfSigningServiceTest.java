@@ -11,6 +11,8 @@ import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.apache.pdfbox.pdmodel.interactive.form.*;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
@@ -55,15 +57,26 @@ class PdfSigningServiceTest {
         ecGenerator.initialize(new ECGenParameterSpec("brainpoolP256r1"));
         ec = ecGenerator.generateKeyPair();
         root = certificate(rsa, "CN=Local Root", true, KeyUsage.keyCertSign, Instant.now().minusSeconds(60), Instant.now().plusSeconds(86400));
-        rsaCertificate = certificate(rsa, "CN=João da Silva", false, KeyUsage.digitalSignature, Instant.now().minusSeconds(60), Instant.now().plusSeconds(86400));
+        rsaCertificate = certificate(rsa, "CN=João da Silva:52998224725", false, KeyUsage.digitalSignature,
+                Instant.now().minusSeconds(60), Instant.now().plusSeconds(86400));
         ecCertificate = certificate(ec, "CN=Assinatura EC", false, KeyUsage.nonRepudiation, Instant.now().minusSeconds(60), Instant.now().plusSeconds(86400));
     }
 
     static X509Certificate certificate(KeyPair key, String subject, boolean ca, int usage, Instant start, Instant end) throws Exception {
+        return certificate(key, subject, ca, usage, start, end, null);
+    }
+
+    private static X509Certificate certificate(KeyPair key, String subject, boolean ca, int usage, Instant start, Instant end, String socialName)
+            throws Exception {
         var builder = new JcaX509v3CertificateBuilder(new X500Name("CN=Local Root"), new BigInteger(150, new SecureRandom()),
                 Date.from(start), Date.from(end), new X500Name(subject), key.getPublic());
         builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(ca));
         builder.addExtension(Extension.keyUsage, true, new KeyUsage(usage));
+        if (socialName != null) {
+            var value = new DEROctetString(socialName.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var name = new OtherName(new ASN1ObjectIdentifier("2.16.76.1.4.3"), value);
+            builder.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(new GeneralName(GeneralName.otherName, name)));
+        }
         var signer = new JcaContentSignerBuilder("SHA256withRSA").setProvider(PROVIDER).build(rsa.getPrivate());
         return new JcaX509CertificateConverter().setProvider(PROVIDER).getCertificate(builder.build(signer));
     }
@@ -104,6 +117,23 @@ class PdfSigningServiceTest {
 
     static List<SigningIdentity> identities(Path path) throws Exception {
         return new P12IdentitySource().load(path, PASSWORD, () -> false);
+    }
+
+    @Test
+    void readsSocialAndCivilNamesFromPkcs12Certificate() throws Exception {
+        var certificate = certificate(rsa, "CN=Márcia da Silva:52998224725", false, KeyUsage.digitalSignature,
+                Instant.now().minusSeconds(60), Instant.now().plusSeconds(86400), "Ágata Conceição");
+        Path p12 = directory.resolve("social-name.p12");
+        writeP12(p12, Map.of("rsa", rsa), Map.of("rsa", certificate));
+        var identities = identities(p12);
+        try {
+            var name = StampName.from(identities.get(0).certificate());
+            assertEquals("Ágata Conceição", name.display(false));
+            assertEquals("Ágata Conceição:52998224725", name.display(true));
+            assertEquals("Márcia da Silva", name.civilName());
+        } finally {
+            identities.forEach(SigningIdentity::close);
+        }
     }
 
     @Test
@@ -192,20 +222,18 @@ class PdfSigningServiceTest {
                     Graphics2D graphics = logo.createGraphics();
                     graphics.setColor(Color.RED); graphics.fillRect(0, 0, 100, 40);
                     graphics.setColor(Color.BLUE); graphics.fillRect(0, 40, 100, 40); graphics.dispose();
-                    var stamp = new PdfSigningService.Stamp(0, 55, 70, 300, 160, "Ação e aprovação", withImage ? logo : null);
+                    var stamp = new PdfSigningService.Stamp(0, 55, 70, 300, "Ação e aprovação", withImage ? logo : null, false);
                     service.sign(request(input, output, identities.get(0), stamp, false), () -> false);
                     verify(output, 1);
                     var preview = service.preview(output, 0, 1, () -> false);
                     BufferedImage rendered = preview.image();
                     assertEquals(rotation % 180 == 0 ? 600 : 800, rendered.getWidth());
                     assertEquals(rotation % 180 == 0 ? 800 : 600, rendered.getHeight());
-                    // The appearance's border must land at the visual rectangle, regardless of crop origin or rotation.
-                    assertNotEquals(Color.WHITE.getRGB(), rendered.getRGB(55, 70));
                     assertEquals(Color.WHITE.getRGB(), rendered.getRGB(50, 65));
-                    assertEquals(Color.WHITE.getRGB(), rendered.getRGB(360, 235));
+                    assertEquals(Color.WHITE.getRGB(), rendered.getRGB(360, 160));
                     if (withImage) {
-                        assertEquals(Color.RED.getRGB(), rendered.getRGB(85, 125));
-                        assertEquals(Color.BLUE.getRGB(), rendered.getRGB(85, 175));
+                        assertEquals(Color.RED.getRGB(), rendered.getRGB(85, 97));
+                        assertEquals(Color.BLUE.getRGB(), rendered.getRGB(85, 125));
                     }
                 }
             }
@@ -226,11 +254,9 @@ class PdfSigningServiceTest {
             assertThrows(CancellationException.class, () -> service.sign(request(input, output, identity, null, true), () -> true));
             AtomicInteger calls = new AtomicInteger();
             assertThrows(CancellationException.class, () -> service.sign(request(input, output, identity, null, true), () -> calls.incrementAndGet() > 3));
-            var tooMuchText = new PdfSigningService.Stamp(0, 10, 10, 100, 48, "texto ".repeat(500), null);
-            assertThrows(IllegalArgumentException.class, () -> service.sign(request(input, output, identity, tooMuchText, true), () -> false));
-            var outside = new PdfSigningService.Stamp(0, 580, 10, 260, 96, "", null);
+            var outside = new PdfSigningService.Stamp(0, 580, 10, 260, "", null, false);
             assertThrows(IllegalArgumentException.class, () -> service.sign(request(input, output, identity, outside, true), () -> false));
-            var badPage = new PdfSigningService.Stamp(8, 10, 10, 260, 96, "", null);
+            var badPage = new PdfSigningService.Stamp(8, 10, 10, 260, "", null, false);
             assertThrows(IllegalArgumentException.class, () -> service.sign(request(input, output, identity, badPage, true), () -> false));
             assertEquals("keep this output", Files.readString(output));
             assertThrows(Exception.class, () -> service.sign(request(input, input, identity, null, true), () -> false));
@@ -243,7 +269,8 @@ class PdfSigningServiceTest {
             try (var files = Files.list(directory)) {
                 assertFalse(files.anyMatch(path -> path.getFileName().toString().startsWith(".pki-sign-")));
             }
-            service.sign(request(input, output, identity, null, true), () -> false);
+            var longText = new PdfSigningService.Stamp(0, 10, 10, 260, "texto ".repeat(900) + "\nlinha\n".repeat(100), null, false);
+            service.sign(request(input, output, identity, longText, true), () -> false);
             verify(output, 1);
         } finally {
             identities.forEach(SigningIdentity::close);

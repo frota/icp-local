@@ -12,9 +12,6 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
@@ -179,7 +176,7 @@ public final class IcpPanel extends JPanel {
             append(result, "type", entry.type());
             append(result, "subject", cert.getSubjectX500Principal().getName());
             if (holder == HolderType.CPF) {
-                String socialName = socialName(cert);
+                String socialName = IcpCertificateNames.socialName(cert);
                 if (!socialName.isEmpty())
                     append(result, "socialName", socialName);
             }
@@ -212,28 +209,6 @@ public final class IcpPanel extends JPanel {
         } catch (Exception ex) {
             return text("icp.damagedDetail", entry.id(), ex.getClass().getSimpleName());
         }
-    }
-
-    private static String socialName(X509Certificate certificate) {
-        byte[] extension = certificate.getExtensionValue(Extension.subjectAlternativeName.getId());
-        if (extension == null)
-            return "";
-        try {
-            var names = GeneralNames.getInstance(ASN1OctetString.getInstance(extension).getOctets());
-            for (var name : names.getNames()) {
-                if (name.getTagNo() != GeneralName.otherName)
-                    continue;
-                var other = OtherName.getInstance(name.getName());
-                if (IcpCertificateService.SOCIAL_NAME_OID.equals(other.getTypeID())) {
-                    byte[] value = ASN1OctetString.getInstance(other.getValue()).getOctets();
-                    String decoded = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(value)).toString().strip();
-                    return decoded.chars().anyMatch(Character::isISOControl) ? "" : decoded;
-                }
-            }
-        } catch (IllegalArgumentException | IllegalStateException | CharacterCodingException ex) {
-            return "";
-        }
-        return "";
     }
 
     private static void append(StringBuilder result, String key, Object value) {

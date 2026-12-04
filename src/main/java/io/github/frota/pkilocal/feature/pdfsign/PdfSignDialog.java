@@ -20,9 +20,10 @@ final class PdfSignDialog extends JDialog {
     final JButton load = new JButton(text("pdf.load")), sign = new JButton(text("pdf.sign")), cancel = new JButton(text("pdf.cancel"));
     final JComboBox<SigningIdentity> identities = new JComboBox<>();
     final JCheckBox visibleStamp = new JCheckBox(text("pdf.stamp.enable"));
+    final JCheckBox showDocument = new JCheckBox(text("pdf.stamp.showDocument"));
     final JTextArea extra = new JTextArea(4, 18);
     final JButton image = new JButton(text("pdf.image.choose")), clearImage = new JButton(text("pdf.image.clear"));
-    final JLabel imageName = new JLabel(text("pdf.image.none")), stampFeedback = new JLabel(" ");
+    final JLabel imageName = new JLabel(text("pdf.image.default"));
     final JSpinner page = new JSpinner(new SpinnerNumberModel(1, 1, 1, 1));
     final JComboBox<String> zoom = new JComboBox<>(new String[]{"75%", "100%", "150%", "200%"});
     final JButton previewButton = new JButton(text("pdf.preview.load"));
@@ -54,11 +55,11 @@ final class PdfSignDialog extends JDialog {
         JPanel options = new JPanel(new MigLayout("insets 8, fillx, wrap 1", "[grow,fill]"));
         options.add(visibleStamp);
         options.add(new JLabel("<html>" + text("pdf.stamp.hint") + "</html>"));
+        options.add(showDocument, "gaptop 8");
         options.add(new JLabel(text("pdf.extra")), "gaptop 12");
         extra.setLineWrap(true); extra.setWrapStyleWord(true);
         options.add(new JScrollPane(extra), "h 100!");
         options.add(image, "gaptop 12"); options.add(imageName); options.add(clearImage);
-        options.add(stampFeedback, "gaptop 12");
         center.add(options, "aligny top");
         content.add(center);
         JPanel footer = new JPanel(new MigLayout("insets 0, fillx", "[grow,fill][][]", "[][]"));
@@ -68,6 +69,7 @@ final class PdfSignDialog extends JDialog {
         content.add(footer);
         pdf.setName("pdf.input"); p12.setName("pdf.p12"); password.setName("pdf.password");
         load.setName("pdf.load"); sign.setName("pdf.sign"); visibleStamp.setName("pdf.stamp");
+        showDocument.setName("pdf.stamp.showDocument");
         extra.setName("pdf.extra"); page.setName("pdf.page"); zoom.setName("pdf.zoom");
         identities.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -101,6 +103,8 @@ final class PdfSignDialog extends JDialog {
                 previewButton, visibleStamp, page, zoom, preview})
             component.setEnabled(!busy);
         boolean stamp = !busy && visibleStamp.isSelected();
+        var identity = selectedIdentity();
+        showDocument.setEnabled(stamp && identity != null && !StampName.from(identity.certificate()).document().isEmpty());
         extra.setEnabled(stamp); image.setEnabled(stamp); clearImage.setEnabled(stamp);
         sign.setEnabled(!busy && selectedIdentity() != null && (!visibleStamp.isSelected() || preview.hasPage()));
     }

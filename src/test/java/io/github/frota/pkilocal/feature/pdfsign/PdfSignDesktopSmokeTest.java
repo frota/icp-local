@@ -77,6 +77,12 @@ class PdfSignDesktopSmokeTest {
                 if (dark) {
                     edt(() -> {
                         form.visibleStamp.doClick();
+                        assertEquals(text("pdf.image.default"), form.imageName.getText());
+                        form.clearImage.doClick();
+                        assertEquals(text("pdf.image.none"), form.imageName.getText());
+                        assertTrue(form.showDocument.isEnabled());
+                        assertFalse(form.showDocument.isSelected());
+                        form.showDocument.doClick();
                         form.extra.setText("Aprovação — área financeira");
                         return null;
                     });
@@ -84,18 +90,20 @@ class PdfSignDesktopSmokeTest {
                     selectFile(image);
                     await(() -> onEdt(() -> !controller.isRunning() && form.imageName.getText().equals("logo.png")));
                     edt(() -> {
-                        var before = form.preview.stamp(0, "", null);
+                        var before = form.preview.stamp(0, "", null, false);
                         form.preview.dispatchEvent(new MouseEvent(form.preview, MouseEvent.MOUSE_PRESSED, 0, 0, 40, 40, 1, false));
                         form.preview.dispatchEvent(new MouseEvent(form.preview, MouseEvent.MOUSE_DRAGGED, 0, 0, 90, 100, 0, false));
                         form.preview.dispatchEvent(new MouseEvent(form.preview, MouseEvent.MOUSE_RELEASED, 0, 0, 90, 100, 1, false));
-                        var after = form.preview.stamp(0, "", null);
+                        var after = form.preview.stamp(0, "", null, false);
                         assertTrue(after.x() > before.x()); assertTrue(after.y() > before.y());
                         int handleX = 12 + Math.round((after.x() + after.width()) * .75f) - 3;
                         int handleY = 12 + Math.round((after.y() + after.height()) * .75f) - 3;
                         form.preview.dispatchEvent(new MouseEvent(form.preview, MouseEvent.MOUSE_PRESSED, 0, 0, handleX, handleY, 1, false));
                         form.preview.dispatchEvent(new MouseEvent(form.preview, MouseEvent.MOUSE_DRAGGED, 0, 0, handleX + 50, handleY + 50, 0, false));
                         form.preview.dispatchEvent(new MouseEvent(form.preview, MouseEvent.MOUSE_RELEASED, 0, 0, handleX + 50, handleY + 50, 1, false));
-                        assertTrue(form.preview.stamp(0, "", null).width() > after.width());
+                        var resized = form.preview.stamp(0, "", null, false);
+                        assertTrue(resized.width() > after.width());
+                        assertEquals(440f / 120, resized.width() / resized.height(), .001f);
                         form.zoom.setSelectedIndex(1);
                         return null;
                     });

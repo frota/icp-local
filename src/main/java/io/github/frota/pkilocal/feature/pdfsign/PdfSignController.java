@@ -50,7 +50,7 @@ public final class PdfSignController {
             return;
         }
         closing = false;
-        image = null;
+        image = StampRenderer.defaultLogo();
         imagePath = null;
         stampTime = Instant.now();
         dialog = new PdfSignDialog(SwingUtilities.getWindowAncestor(parent));
@@ -88,13 +88,14 @@ public final class PdfSignController {
             refreshStamp();
         });
         dialog.identities.addActionListener(e -> refreshStamp());
+        dialog.showDocument.addActionListener(e -> refreshStamp());
         PdfSignDialog.changed(dialog.extra, this::refreshStamp);
-        dialog.preview.onResize(this::refreshStamp);
         dialog.image.addActionListener(e -> loadImage());
         dialog.clearImage.addActionListener(e -> {
             image = null;
             imagePath = null;
             dialog.imageName.setText(text("pdf.image.none"));
+            dialog.imageName.setToolTipText(null);
             refreshStamp();
         });
         dialog.sign.addActionListener(e -> sign());
@@ -231,19 +232,10 @@ public final class PdfSignController {
         if (dialog == null)
             return;
         boolean visible = dialog.visibleStamp.isSelected();
-        try {
-            var identity = dialog.selectedIdentity();
-            var stamp = dialog.preview.stamp((Integer) dialog.page.getValue() - 1, dialog.extra.getText(), image);
-            BufferedImage raster = visible ? StampRenderer.render(stamp.width(), stamp.height(),
-                    identity == null ? text("pdf.stamp.holder") : PdfSigningService.holder(identity.certificate()), stampTime, stamp.extra(), image) : null;
-            dialog.preview.appearance(visible, raster, null);
-            dialog.stampFeedback.setText(" ");
-            dialog.stampFeedback.setToolTipText(null);
-        } catch (IllegalArgumentException ex) {
-            dialog.preview.appearance(visible, null, ex.getMessage());
-            dialog.stampFeedback.setText(text("pdf.stamp.adjust"));
-            dialog.stampFeedback.setToolTipText(message(ex));
-        }
+        var identity = dialog.selectedIdentity();
+        BufferedImage raster = visible ? StampRenderer.render(StampName.from(identity == null ? null : identity.certificate()),
+                dialog.showDocument.isSelected(), stampTime, dialog.extra.getText(), image) : null;
+        dialog.preview.appearance(visible, raster);
     }
 
     private void sign() {
@@ -258,8 +250,7 @@ public final class PdfSignController {
             if (dialog.visibleStamp.isSelected()) {
                 if (!dialog.preview.hasPage())
                     throw new IllegalArgumentException("pdf.error.page");
-                stamp = dialog.preview.stamp((Integer) dialog.page.getValue() - 1, dialog.extra.getText(), image);
-                StampRenderer.render(stamp.width(), stamp.height(), PdfSigningService.holder(identity.certificate()), stampTime, stamp.extra(), image);
+                stamp = dialog.preview.stamp((Integer) dialog.page.getValue() - 1, dialog.extra.getText(), image, dialog.showDocument.isSelected());
             }
             JFileChooser chooser = chooser("pdf");
             String name = input.getFileName().toString().replaceFirst("(?i)\\.pdf$", "");

@@ -1,58 +1,69 @@
 package io.github.frota.pkilocal.feature.pdfsign;
 
+import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 
 import static io.github.frota.pkilocal.ui.Messages.text;
 
-/** Shared raster composition keeps the preview and the PDF appearance identical, including Unicode text. */
 final class StampRenderer {
+
+    static final int WIDTH = 440;
+    static final int HEIGHT = 120;
+    static final float ASPECT_RATIO = (float) WIDTH / HEIGHT;
+    private static final int LOGO_LIMIT = 120;
+    private static final int LINE_HEIGHT = 19;
+    private static final int GAP_AFTER_HEADING = 4;
+    private static final Font FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
+    private static final Font NAME_FONT = FONT.deriveFont(Font.BOLD, 15f);
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ssZ");
 
     private StampRenderer() {
     }
 
-    static BufferedImage render(float width, float height, String holder, Instant time, String extra, BufferedImage image) {
-        if (!Float.isFinite(width) || !Float.isFinite(height) || width < 100 || height < 48 || width > 2000 || height > 2000)
-            throw new IllegalArgumentException("pdf.error.stampSize");
-        int scale = 2;
-        var result = new BufferedImage((int) Math.ceil(width * scale), (int) Math.ceil(height * scale), BufferedImage.TYPE_INT_RGB);
+    static BufferedImage defaultLogo() {
+        return Assets.LOGO;
+    }
+
+    static BufferedImage render(StampName name, boolean showDocument, Instant time, String extra, BufferedImage logo) {
+        var result = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = result.createGraphics();
         try {
-            g.scale(scale, scale);
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, (int) Math.ceil(width), (int) Math.ceil(height));
-            g.setColor(new Color(90, 90, 90));
-            g.drawRect(0, 0, (int) width - 1, (int) height - 1);
-            float left = 8;
-            if (image != null) {
-                float boxWidth = width * .28f;
-                float ratio = Math.min(boxWidth / image.getWidth(), (height - 16) / image.getHeight());
-                int iw = Math.max(1, Math.round(image.getWidth() * ratio));
-                int ih = Math.max(1, Math.round(image.getHeight() * ratio));
+            g.drawImage(Assets.BACKGROUND, 0, 0, null);
+            int x = 2;
+            if (logo != null) {
+                double scale = Math.min(1, (double) LOGO_LIMIT / Math.max(logo.getWidth(), logo.getHeight()));
+                int width = Math.max(1, (int) Math.round(logo.getWidth() * scale));
+                int height = Math.max(1, (int) Math.round(logo.getHeight() * scale));
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                g.drawImage(image, 8 + Math.round((boxWidth - iw) / 2), Math.round((height - ih) / 2), iw, ih, null);
-                left += boxWidth + 8;
+                g.drawImage(logo, 0, (HEIGHT - height) / 2, width, height, null);
+                x += width;
             }
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 9));
-            FontMetrics metrics = g.getFontMetrics();
-            float available = width - left - 8;
-            String date = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss XXX").withZone(ZoneId.systemDefault()).format(time);
-            String content = text("pdf.stamp.signedBy", holder) + "\n" + date + (extra.isBlank() ? "" : "\n" + extra);
-            List<String> lines = wrap(content, metrics, available);
-            if (lines.size() * metrics.getHeight() > height - 16)
-                throw new IllegalArgumentException("pdf.error.stampOverflow");
+
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setColor(Color.BLACK);
-            int y = 8 + metrics.getAscent();
-            for (String line : lines) {
-                g.drawString(line, left, y);
-                y += metrics.getHeight();
+            g.setFont(FONT);
+            int y = 20;
+            g.drawString(text("pdf.stamp.heading"), x, y);
+            g.setFont(NAME_FONT);
+            y += LINE_HEIGHT + GAP_AFTER_HEADING;
+            g.drawString(name.display(showDocument), x, y);
+            g.setFont(FONT);
+            if (!name.civilName().isEmpty()) {
+                y += LINE_HEIGHT;
+                g.drawString(text("pdf.stamp.civilName", name.civilName()), x, y);
+            }
+            y += LINE_HEIGHT;
+            g.drawString(text("pdf.stamp.date", DATE.withZone(ZoneId.systemDefault()).format(time)), x, y);
+            var lines = extra.lines().iterator();
+            while (y + LINE_HEIGHT < HEIGHT + g.getFontMetrics().getAscent() && lines.hasNext()) {
+                y += LINE_HEIGHT;
+                g.drawString(lines.next(), x, y);
             }
             return result;
         } finally {
@@ -60,37 +71,21 @@ final class StampRenderer {
         }
     }
 
-    private static List<String> wrap(String content, FontMetrics metrics, float width) {
-        List<String> lines = new ArrayList<>();
-        for (String paragraph : content.split("\\R", -1)) {
-            StringBuilder line = new StringBuilder();
-            for (String word : paragraph.split(" ", -1)) {
-                String candidate = line.isEmpty() ? word : line + " " + word;
-                if (metrics.stringWidth(candidate) <= width) {
-                    line.setLength(0);
-                    line.append(candidate);
-                    continue;
-                }
-                if (!line.isEmpty()) {
-                    lines.add(line.toString());
-                    line.setLength(0);
-                }
-                for (int offset = 0; offset < word.length();) {
-                    int cp = word.codePointAt(offset);
-                    String character = new String(Character.toChars(cp));
-                    if (metrics.stringWidth(line + character) > width) {
-                        if (line.isEmpty())
-                            throw new IllegalArgumentException("pdf.error.stampOverflow");
-                        lines.add(line.toString());
-                        line.setLength(0);
-                    }
-                    line.append(character);
-                    offset += Character.charCount(cp);
-                }
-            }
-            lines.add(line.toString());
-        }
-        return lines;
-    }
+    private static final class Assets {
+        private static final BufferedImage BACKGROUND = load("stamp-background.png");
+        private static final BufferedImage LOGO = load("stamp-logo.png");
 
+        private static BufferedImage load(String file) {
+            try (var input = StampRenderer.class.getResourceAsStream("/io/github/frota/pkilocal/pdfsign/" + file)) {
+                if (input == null)
+                    throw new IOException("Missing stamp resource " + file);
+                BufferedImage image = ImageIO.read(input);
+                if (image == null)
+                    throw new IOException("Invalid stamp resource " + file);
+                return image;
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+    }
 }

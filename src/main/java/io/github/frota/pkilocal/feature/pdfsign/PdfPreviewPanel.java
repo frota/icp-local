@@ -12,13 +12,10 @@ final class PdfPreviewPanel extends JPanel {
 
     private PdfSigningService.PagePreview page;
     private BufferedImage stampImage;
-    private String stampError;
     private boolean visibleStamp, resizing;
-    private float x = 20, y = 20, width = 260, height = 96;
+    private float x = 20, y = 20, width = 260;
     private Point pressed;
-    private float startX, startY, startW, startH;
-    private Runnable resized = () -> {
-    };
+    private float startX, startY, startW;
 
     PdfPreviewPanel() {
         setName("pdf.preview");
@@ -38,7 +35,6 @@ final class PdfPreviewPanel extends JPanel {
                 startX = x;
                 startY = y;
                 startW = width;
-                startH = height;
             }
 
             @Override
@@ -48,12 +44,14 @@ final class PdfPreviewPanel extends JPanel {
                 float dx = (event.getX() - pressed.x) / scaleX();
                 float dy = (event.getY() - pressed.y) / scaleY();
                 if (resizing) {
-                    width = Math.max(Math.min(100, page.width() - x), Math.min(2000, Math.min(page.width() - x, startW + dx)));
-                    height = Math.max(Math.min(48, page.height() - y), Math.min(2000, Math.min(page.height() - y, startH + dy)));
-                    resized.run();
+                    float maxWidth = Math.min(page.width() - x, (page.height() - y) * StampRenderer.ASPECT_RATIO);
+                    // Project movement along the resize diagonal so vertical drags scale the stamp too.
+                    float slope = 1 / StampRenderer.ASPECT_RATIO;
+                    float delta = (dx + dy * slope) / (1 + slope * slope);
+                    width = Math.max(Math.min(100, maxWidth), Math.min(maxWidth, startW + delta));
                 } else {
                     x = Math.max(0, Math.min(page.width() - width, startX + dx));
-                    y = Math.max(0, Math.min(page.height() - height, startY + dy));
+                    y = Math.max(0, Math.min(page.height() - height(), startY + dy));
                 }
                 repaint();
             }
@@ -74,17 +72,16 @@ final class PdfPreviewPanel extends JPanel {
         addMouseMotionListener(mouse);
     }
 
-    void onResize(Runnable callback) {
-        resized = callback;
+    private float height() {
+        return width / StampRenderer.ASPECT_RATIO;
     }
 
     void showPage(PdfSigningService.PagePreview preview) {
         page = preview;
         if (page != null) {
-            width = Math.min(width, page.width());
-            height = Math.min(height, page.height());
+            width = Math.min(width, Math.min(page.width(), page.height() * StampRenderer.ASPECT_RATIO));
             x = Math.max(0, Math.min(x, page.width() - width));
-            y = Math.max(0, Math.min(y, page.height() - height));
+            y = Math.max(0, Math.min(y, page.height() - height()));
             setPreferredSize(new Dimension(page.image().getWidth() + 24, page.image().getHeight() + 24));
         }
         revalidate();
@@ -95,15 +92,14 @@ final class PdfPreviewPanel extends JPanel {
         return page != null;
     }
 
-    void appearance(boolean visible, BufferedImage image, String error) {
+    void appearance(boolean visible, BufferedImage image) {
         visibleStamp = visible;
         stampImage = image;
-        stampError = error;
         repaint();
     }
 
-    PdfSigningService.Stamp stamp(int pageIndex, String extra, BufferedImage image) {
-        return new PdfSigningService.Stamp(pageIndex, x, y, width, height, extra, image);
+    PdfSigningService.Stamp stamp(int pageIndex, String extra, BufferedImage image, boolean showDocument) {
+        return new PdfSigningService.Stamp(pageIndex, x, y, width, extra, image, showDocument);
     }
 
     private float scaleX() {
@@ -116,7 +112,7 @@ final class PdfPreviewPanel extends JPanel {
 
     private Rectangle rectangle() {
         return new Rectangle(12 + Math.round(x * scaleX()), 12 + Math.round(y * scaleY()),
-                Math.max(1, Math.round(width * scaleX())), Math.max(1, Math.round(height * scaleY())));
+                Math.max(1, Math.round(width * scaleX())), Math.max(1, Math.round(height() * scaleY())));
     }
 
     @Override
@@ -132,9 +128,11 @@ final class PdfPreviewPanel extends JPanel {
             g.drawImage(page.image(), 12, 12, null);
             if (visibleStamp) {
                 Rectangle rect = rectangle();
-                if (stampImage != null)
+                if (stampImage != null) {
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                     g.drawImage(stampImage, rect.x, rect.y, rect.width, rect.height, null);
-                g.setColor(stampError == null ? new Color(0, 110, 220) : Color.RED);
+                }
+                g.setColor(new Color(0, 110, 220));
                 g.setStroke(new BasicStroke(2));
                 g.draw(rect);
                 g.fillRect(rect.x + rect.width - 9, rect.y + rect.height - 9, 9, 9);

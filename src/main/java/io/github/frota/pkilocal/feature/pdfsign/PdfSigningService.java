@@ -13,6 +13,7 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.util.Matrix;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1String;
 import org.bouncycastle.asn1.cms.CMSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.style.BCStyle;
@@ -35,11 +36,13 @@ import java.util.function.BooleanSupplier;
 public final class PdfSigningService {
 
     /** Coordinates are in points from the visible, rotated page's upper-left corner. Page is zero based. */
-    public record Stamp(int page, float x, float y, float width, float height, String extra, BufferedImage image) {
+    public record Stamp(int page, float x, float y, float width, String extra, BufferedImage image, boolean showDocument) {
         public Stamp {
             extra = extra == null ? "" : extra;
-            if (extra.length() > 4000)
-                throw new IllegalArgumentException("pdf.error.stampOverflow");
+        }
+
+        public float height() {
+            return width / StampRenderer.ASPECT_RATIO;
         }
     }
 
@@ -216,7 +219,10 @@ public final class PdfSigningService {
 
     public static String holder(X509Certificate certificate) {
         var names = X500Name.getInstance(certificate.getSubjectX500Principal().getEncoded()).getRDNs(BCStyle.CN);
-        return names.length == 0 ? certificate.getSubjectX500Principal().getName() : IETFUtils.valueToString(names[0].getFirst().getValue());
+        if (names.length == 0)
+            return certificate.getSubjectX500Principal().getName();
+        var value = names[0].getFirst().getValue();
+        return value instanceof ASN1String name ? name.getString() : IETFUtils.valueToString(value);
     }
 
     static void checkCancelled(BooleanSupplier cancelled) {
@@ -264,9 +270,10 @@ public final class PdfSigningService {
     private static void addAppearance(PDDocument doc, PDSignature signature, Stamp stamp, SigningIdentity identity, Instant time) throws IOException {
         PDPage page = doc.getPage(stamp.page());
         if (!Float.isFinite(stamp.x()) || !Float.isFinite(stamp.y()) || stamp.x() < 0 || stamp.y() < 0
+                || !Float.isFinite(stamp.width()) || stamp.width() <= 0
                 || stamp.x() + stamp.width() > visibleWidth(page) + .01f || stamp.y() + stamp.height() > visibleHeight(page) + .01f)
             throw new IllegalArgumentException("pdf.error.stampBounds");
-        BufferedImage raster = StampRenderer.render(stamp.width(), stamp.height(), holder(identity.certificate()), time, stamp.extra(), stamp.image());
+        BufferedImage raster = StampRenderer.render(StampName.from(identity.certificate()), stamp.showDocument(), time, stamp.extra(), stamp.image());
         PDRectangle crop = page.getCropBox();
         float x = stamp.x(), y = stamp.y(), w = stamp.width(), h = stamp.height();
         int rotation = Math.floorMod(page.getRotation(), 360);
@@ -287,7 +294,9 @@ public final class PdfSigningService {
                 default -> new Matrix();
             };
             stream.transform(matrix);
-            stream.drawImage(LosslessFactory.createFromImage(doc, raster), 0, 0, w, h);
+            var image = LosslessFactory.createFromImage(doc, raster);
+            image.setInterpolate(true);
+            stream.drawImage(image, 0, 0, w, h);
         }
         var form = doc.getDocumentCatalog().getAcroForm(null);
         for (var field : form.getFieldTree()) {
