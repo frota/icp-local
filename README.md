@@ -192,3 +192,7 @@ Os testes gráficos são opcionais e exigem uma sessão desktop; abrem janelas t
 ```
 
 No Linux/macOS, substitua `.\mvnw.cmd` por `sh mvnw`. Para uma revisão manual, abra o JAR, crie e exporte um certificado, assine um PDF, confira os dois temas e reabra a aplicação para verificar as preferências.
+
+## Licença e créditos
+
+O código deste projeto está sob a [licença MIT](LICENSE). Ícones e outros materiais de terceiros seguem suas respectivas licenças; consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

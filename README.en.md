@@ -192,3 +192,7 @@ Optional graphical tests require a desktop session and open temporary windows:
 ```
 
 On Linux/macOS, replace `.\mvnw.cmd` with `sh mvnw`. For a manual review, open the JAR, create and export a certificate, sign a PDF, check both themes, and reopen the application to verify preferences.
+
+## License and credits
+
+This project's code is licensed under the [MIT license](LICENSE). Icons and other third-party materials retain their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
