@@ -66,11 +66,11 @@ public final class WebsitePanel extends JPanel {
         table.setName("websiteTable");
         search.setName("websiteSearch");
         details.setEditable(false);
-        details.setLineWrap(true);
-        details.setWrapStyleWord(true);
+        details.setLineWrap(false);
         details.setMargin(new Insets(12, 12, 12, 12));
         details.setName("websiteDetails");
-        details.setFont(UIManager.getFont("Label.font"));
+        Font detailsFont = UIManager.getFont("Label.font");
+        details.setFont(new Font(Font.MONOSPACED, detailsFont.getStyle(), detailsFont.getSize()));
         JPanel detailPanel = new JPanel(new BorderLayout(0, 8));
         JLabel detailTitle = new JLabel(text("website.details"));
         detailTitle.putClientProperty("FlatLaf.styleClass", "h3");

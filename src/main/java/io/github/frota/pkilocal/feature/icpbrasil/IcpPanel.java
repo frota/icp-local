@@ -74,11 +74,11 @@ public final class IcpPanel extends JPanel {
         table.setName(holder.directory() + "Table");
         search.setName(holder.directory() + "Search");
         details.setEditable(false);
-        details.setLineWrap(true);
-        details.setWrapStyleWord(true);
+        details.setLineWrap(false);
         details.setMargin(new Insets(12, 12, 12, 12));
         details.setName(holder.directory() + "Details");
-        details.setFont(UIManager.getFont("Label.font"));
+        Font detailsFont = UIManager.getFont("Label.font");
+        details.setFont(new Font(Font.MONOSPACED, detailsFont.getStyle(), detailsFont.getSize()));
         JPanel detailPanel = new JPanel(new BorderLayout(0, 8));
         JLabel detailTitle = new JLabel(text("icp.details"));
         detailTitle.putClientProperty("FlatLaf.styleClass", "h3");

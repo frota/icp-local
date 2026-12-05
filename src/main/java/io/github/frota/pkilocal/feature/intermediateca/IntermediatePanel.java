@@ -66,11 +66,11 @@ public final class IntermediatePanel extends JPanel {
         table.setName("rootTable");
         search.setName("rootSearch");
         details.setEditable(false);
-        details.setLineWrap(true);
-        details.setWrapStyleWord(true);
+        details.setLineWrap(false);
         details.setMargin(new Insets(12, 12, 12, 12));
         details.setName("rootDetails");
-        details.setFont(UIManager.getFont("Label.font"));
+        Font detailsFont = UIManager.getFont("Label.font");
+        details.setFont(new Font(Font.MONOSPACED, detailsFont.getStyle(), detailsFont.getSize()));
         JPanel detailPanel = new JPanel(new BorderLayout(0, 8));
         JLabel detailTitle = new JLabel(text("intermediate.details"));
         detailTitle.putClientProperty("FlatLaf.styleClass", "h3");
