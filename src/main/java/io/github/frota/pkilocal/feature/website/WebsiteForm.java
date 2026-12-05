@@ -20,6 +20,7 @@ final class WebsiteForm extends JDialog {
     private final Map<String, JComponent> inputs = new HashMap<>();
     private final JTextField name = new JTextField(32), cn = new JTextField(32);
     private final JTextArea dns = new JTextArea(3, 32), ips = new JTextArea(3, 32);
+    private final JTextArea crls = new JTextArea(3, 32);
     private final JComboBox<WebsiteProfile> profile = new JComboBox<>(WebsiteProfile.values());
     private final DateTimeField start = new DateTimeField(text("website.form.start"), Instant.now());
     private final DateTimeField end = new DateTimeField(text("website.form.end"), new ValidityDuration(5, ValidityDuration.Unit.YEARS).applyTo(start.value()));
@@ -69,6 +70,9 @@ final class WebsiteForm extends JDialog {
         field("dns", new JScrollPane(dns));
         field("ip", new JScrollPane(ips));
         fields.add(new JLabel(text("website.form.sanHint")), "span 2");
+        heading("revocation");
+        field("crl", new JScrollPane(crls));
+        fields.add(new JLabel(text("website.form.crlHint")), "span 2");
         heading("protection");
         field("password", password);
         field("confirmation", confirmation);
@@ -104,7 +108,7 @@ final class WebsiteForm extends JDialog {
                     throw WebsiteRequest.invalid("issuerPassword");
                 WebsiteRequest request = new WebsiteRequest(
                         name.getText(), cn.getText(), List.of(dns.getText().split("\\R")), List.of(ips.getText().split("\\R")), start.value(),
-                        end.value(), (WebsiteProfile) profile.getSelectedItem(), selectedIssuer().reference());
+                        end.value(), (WebsiteProfile) profile.getSelectedItem(), selectedIssuer().reference(), List.of(crls.getText().split("\\R")));
                 try {
                     WebsiteCertificateService.validateValidity(request, selectedIssuer().chain());
                 } catch (Exception invalid) {
@@ -187,6 +191,10 @@ final class WebsiteForm extends JDialog {
         } else {
             dispose();
         }
+    }
+
+    void setCrlUrls(java.util.List<String> urls) {
+        crls.setText(String.join("\n", urls));
     }
 
     void setBusy(boolean value) {

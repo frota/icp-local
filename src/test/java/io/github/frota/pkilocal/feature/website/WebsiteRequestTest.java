@@ -37,4 +37,24 @@ class WebsiteRequestTest {
         assertThrows(IllegalArgumentException.class, () -> WebsiteRequest.validName("bad\nname"));
     }
 
+    private WebsiteRequest withCrls(List<String> urls) {
+        var valid = request("example.com", null, null);
+        return new WebsiteRequest(valid.name(), valid.commonName(), valid.dnsNames(), valid.ipAddresses(),
+                valid.notBefore(), valid.notAfter(), valid.profile(), valid.issuer(), urls);
+    }
+
+    @Test
+    void validatesAndNormalizesOptionalCrls() {
+        assertTrue(withCrls(null).crlUrls().isEmpty());
+        assertTrue(withCrls(List.of("", "  ")).crlUrls().isEmpty());
+        var valid = withCrls(List.of(" https://example.com/a.crl ", "", "https://example.com/a.crl", "http://example.com/b.crl"));
+        assertEquals(List.of("https://example.com/a.crl", "http://example.com/b.crl"), valid.crlUrls());
+        assertThrows(UnsupportedOperationException.class, () -> valid.crlUrls().add("http://example.com/c.crl"));
+        for (String url : List.of("ftp://example.com/a.crl", "invalid", "/relative", "https://user:pass@example.com/a.crl",
+                "http://example.com/a.crl#fragment", "http://example.com/a b.crl")) {
+            var error = assertThrows(IllegalArgumentException.class, () -> withCrls(List.of(url)), url);
+            assertEquals("website.validation.crl", error.getMessage());
+        }
+    }
+
 }

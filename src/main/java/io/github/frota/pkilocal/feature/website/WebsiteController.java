@@ -1,6 +1,8 @@
 package io.github.frota.pkilocal.feature.website;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.settings.AppSettings;
+import io.github.frota.pkilocal.settings.CrlType;
 import io.github.frota.pkilocal.ui.DirectoryOpener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.*;
@@ -21,17 +23,19 @@ public final class WebsiteController {
     private final WebsiteRepository repository;
     private final WebsiteCertificateService certificates;
     private final Consumer<String> status;
+    private final AppSettings settings;
     private SwingWorker<List<WebsiteEntry>, Void> worker;
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private WebsiteForm form;
     private Runnable afterClose;
 
-    public WebsiteController(WebsitePanel panel, WebsiteRepository repository, WebsiteCertificateService certificates, WebsiteIssuerService issuers, Consumer<String> status) {
+    public WebsiteController(WebsitePanel panel, WebsiteRepository repository, WebsiteCertificateService certificates, WebsiteIssuerService issuers, AppSettings settings, Consumer<String> status) {
         this.panel = panel;
         this.issuers = issuers;
         this.repository = repository;
         this.certificates = certificates;
         this.status = status;
+        this.settings = settings;
         panel.create.addActionListener(e -> openForm());
         panel.refresh.addActionListener(e -> refresh());
         panel.rename.addActionListener(e -> rename());
@@ -94,7 +98,9 @@ public final class WebsiteController {
                     var material = certificates.generate(request, issuers.unlock(request.issuer(), issuerPassword));
                     if (cancelled.get())
                         throw new CancellationException();
-                    return repository.create(request, material, password, cancelled::get);
+                    var id = repository.create(request, material, password, cancelled::get);
+                    settings.saveCrlUrls(CrlType.WEBSITE, request.crlUrls());
+                    return id;
                 } finally {
                     Arrays.fill(password, '\0');
                     Arrays.fill(issuerPassword, '\0');
@@ -103,6 +109,7 @@ public final class WebsiteController {
                 form.dispose();
             }, null);
         }, this::cancel);
+        form.setCrlUrls(settings.crlUrls(CrlType.WEBSITE));
         form.setVisible(true);
         form = null;
     }

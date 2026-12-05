@@ -1,6 +1,7 @@
 package io.github.frota.pkilocal.feature.rootca;
 
 import io.github.frota.pkilocal.settings.AppSettings;
+import io.github.frota.pkilocal.settings.CrlType;
 import io.github.frota.pkilocal.settings.Theme;
 import io.github.frota.pkilocal.support.InMemoryPreferences;
 import io.github.frota.pkilocal.ui.ThemeManager;
@@ -30,6 +31,8 @@ class RootDesktopSmokeTest {
     @Test
     void createsViewsFiltersAndCancelsRootsWithoutBlockingEdt() throws Exception {
         var repository = new RootRepository(directory);
+        var settings = new AppSettings(new InMemoryPreferences());
+        var customCrls = List.of("https://custom.example/root.crl");
         RootController[] controller = new RootController[1];
         RootPanel[] panel = new RootPanel[1];
         JFrame frame = edt(() -> {
@@ -37,7 +40,7 @@ class RootDesktopSmokeTest {
             themes.install();
             JFrame window = new JFrame("Root desktop test");
             panel[0] = new RootPanel();
-            controller[0] = new RootController(panel[0], repository, new RootCertificateService(), s -> {
+            controller[0] = new RootController(panel[0], repository, new RootCertificateService(), settings, s -> {
             });
             window.setContentPane(panel[0]);
             window.setSize(1100, 760);
@@ -51,6 +54,8 @@ class RootDesktopSmokeTest {
             await(() -> activeForm() != null);
             edt(() -> {
                 RootForm form = activeForm();
+                assertEquals(String.join("\n", CrlType.ROOT_CA.defaults()), crls(form).getText());
+                form.setCrlUrls(customCrls);
                 DateTimeField start = named(form, "root.start", DateTimeField.class);
                 DateTimeField end = named(form, "root.end", DateTimeField.class);
                 Instant originalEnd = end.value();
@@ -86,6 +91,7 @@ class RootDesktopSmokeTest {
                 return null;
             });
             await(() -> !controller[0].isRunning() && activeForm() == null);
+            assertEquals(customCrls, settings.crlUrls(CrlType.ROOT_CA));
             edt(() -> {
                 assertEquals(1, panel[0].table.getRowCount());
                 assertEquals("Raiz gráfica São Paulo", panel[0].selected().name());
@@ -110,6 +116,8 @@ class RootDesktopSmokeTest {
             await(() -> activeForm() != null);
             edt(() -> {
                 var form = activeForm();
+                assertEquals(String.join("\n", customCrls), crls(form).getText());
+                form.setCrlUrls(List.of());
                 named(form, "root.name", JTextField.class).setText("Raiz cancelada");
                 named(form, "root.password", JPasswordField.class).setText("senha");
                 named(form, "root.confirmation", JPasswordField.class).setText("senha");
@@ -121,6 +129,7 @@ class RootDesktopSmokeTest {
             await(() -> !controller[0].isRunning() && activeForm() == null);
             assertEquals(1, repository.list().size());
             edt(() -> {
+                assertEquals(customCrls, settings.crlUrls(CrlType.ROOT_CA));
                 assertTrue(panel[0].create.isEnabled());
                 // Verify that a theme update can still update the new UI.
                 var themes = new ThemeManager(new AppSettings(new InMemoryPreferences()));
@@ -143,6 +152,10 @@ class RootDesktopSmokeTest {
             if (window instanceof RootForm form && form.isShowing())
                 return form;
         return null;
+    }
+
+    private static JTextArea crls(RootForm form) {
+        return (JTextArea) named(form, "root.crl", JScrollPane.class).getViewport().getView();
     }
 
     private static void snapshot(Component component, String name) throws Exception {

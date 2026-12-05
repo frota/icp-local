@@ -1,5 +1,9 @@
 package io.github.frota.pkilocal.feature.website;
 
+import io.github.frota.pkilocal.settings.AppSettings;
+import io.github.frota.pkilocal.settings.CrlType;
+import io.github.frota.pkilocal.support.InMemoryPreferences;
+
 import io.github.frota.pkilocal.feature.rootca.*;
 import io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository;
 import io.github.frota.pkilocal.ui.datetime.DateTimeField;
@@ -98,8 +102,10 @@ class WebsiteDesktopSmokeTest {
             return f;
         });
         WebsitePanel panel = onEdt(() -> (WebsitePanel) frame.getContentPane().getComponent(0));
+        var settings = new AppSettings(new InMemoryPreferences());
+        var customCrls = List.of("http://custom.example/one.crl", "https://custom.example/two.crl");
         WebsiteController controller = onEdt(() -> new WebsiteController(panel, repository, new WebsiteCertificateService(),
-                new WebsiteIssuerService(roots, new IntermediateRepository(directory.resolve("data"))), ignored -> {
+                new WebsiteIssuerService(roots, new IntermediateRepository(directory.resolve("data"))), settings, ignored -> {
                 }));
         try {
             await(() -> onEdtUnchecked(() -> !controller.isRunning()));
@@ -110,12 +116,15 @@ class WebsiteDesktopSmokeTest {
             await(() -> onEdtUnchecked(() -> currentForm() != null));
             onEdt(() -> {
                 var form = currentForm();
+                assertEquals(String.join("\n", CrlType.WEBSITE.defaults()), crls(form).getText());
+                form.setCrlUrls(customCrls);
                 fill(form);
                 button(form, "website.create").doClick();
                 return null;
             });
             await(() -> onEdtUnchecked(() -> !controller.isRunning() && currentForm() == null));
             assertEquals(1, repository.list().size());
+            assertEquals(customCrls, settings.crlUrls(CrlType.WEBSITE));
             onEdt(() -> {
                 assertEquals(1, panel.table.getRowCount());
                 assertNotNull(panel.selected());
@@ -125,6 +134,8 @@ class WebsiteDesktopSmokeTest {
             CountDownLatch finished = new CountDownLatch(1);
             onEdt(() -> {
                 var form = currentForm(); fill(form);
+                assertEquals(String.join("\n", customCrls), crls(form).getText());
+                form.setCrlUrls(List.of());
                 button(form, "website.create").doClick();
                 form.dispatchEvent(new WindowEvent(form, WindowEvent.WINDOW_CLOSING));
                 controller.cancelThen(finished::countDown);
@@ -133,6 +144,29 @@ class WebsiteDesktopSmokeTest {
             assertTrue(finished.await(15, TimeUnit.SECONDS));
             await(() -> onEdtUnchecked(() -> currentForm() == null));
             assertEquals(1, repository.list().size());
+            assertEquals(customCrls, settings.crlUrls(CrlType.WEBSITE));
+            onEdt(() -> { panel.create.doClick(); return null; });
+            await(() -> onEdtUnchecked(() -> currentForm() != null));
+            onEdt(() -> {
+                var form = currentForm();
+                assertEquals(String.join("\n", customCrls), crls(form).getText());
+                fill(form);
+                form.setCrlUrls(List.of());
+                button(form, "website.create").doClick();
+                return null;
+            });
+            await(() -> onEdtUnchecked(() -> !controller.isRunning() && currentForm() == null));
+            assertEquals(2, repository.list().size());
+            assertEquals(1, repository.list().stream().filter(entry ->
+                    entry.certificate().getExtensionValue("2.5.29.31") == null).count());
+            assertEquals(CrlType.WEBSITE.defaults(), settings.crlUrls(CrlType.WEBSITE));
+            onEdt(() -> { panel.create.doClick(); return null; });
+            await(() -> onEdtUnchecked(() -> currentForm() != null));
+            onEdt(() -> {
+                assertEquals(String.join("\n", CrlType.WEBSITE.defaults()), crls(currentForm()).getText());
+                button(currentForm(), "website.cancel").doClick();
+                return null;
+            });
         } finally {
             onEdt(() -> {
                 for (Window window : Window.getWindows()) window.dispose();
@@ -147,6 +181,10 @@ class WebsiteDesktopSmokeTest {
         named(form, "website.password", JPasswordField.class).setText("secret");
         named(form, "website.confirmation", JPasswordField.class).setText("secret");
         named(form, "website.issuerPassword", JPasswordField.class).setText("secret");
+    }
+
+    private static JTextArea crls(WebsiteForm form) {
+        return (JTextArea) named(form, "website.crl", JScrollPane.class).getViewport().getView();
     }
 
     private static WebsiteForm currentForm() {

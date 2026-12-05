@@ -1,6 +1,8 @@
 package io.github.frota.pkilocal.feature.intermediateca;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.settings.AppSettings;
+import io.github.frota.pkilocal.settings.CrlType;
 import io.github.frota.pkilocal.ui.DirectoryOpener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.*;
@@ -21,17 +23,19 @@ public final class IntermediateController {
     private final IntermediateRepository repository;
     private final IntermediateCertificateService certificates;
     private final Consumer<String> status;
+    private final AppSettings settings;
     private SwingWorker<List<IntermediateEntry>, Void> worker;
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private IntermediateForm form;
     private Runnable afterClose;
 
-    public IntermediateController(IntermediatePanel panel, IntermediateRepository repository, IntermediateCertificateService certificates, io.github.frota.pkilocal.feature.rootca.RootRepository issuers, Consumer<String> status) {
+    public IntermediateController(IntermediatePanel panel, IntermediateRepository repository, IntermediateCertificateService certificates, io.github.frota.pkilocal.feature.rootca.RootRepository issuers, AppSettings settings, Consumer<String> status) {
         this.panel = panel;
         this.issuers = issuers;
         this.repository = repository;
         this.certificates = certificates;
         this.status = status;
+        this.settings = settings;
         panel.create.addActionListener(e -> openForm());
         panel.refresh.addActionListener(e -> refresh());
         panel.rename.addActionListener(e -> rename());
@@ -94,7 +98,9 @@ public final class IntermediateController {
                     var material = certificates.generate(request, issuers.unlock(request.issuerId(), issuerPassword));
                     if (cancelled.get())
                         throw new CancellationException();
-                    return repository.create(request, material, password, cancelled::get);
+                    var id = repository.create(request, material, password, cancelled::get);
+                    settings.saveCrlUrls(CrlType.INTERMEDIATE_CA, request.crlUrls());
+                    return id;
                 } finally {
                     Arrays.fill(password, '\0');
                     Arrays.fill(issuerPassword, '\0');
@@ -103,6 +109,7 @@ public final class IntermediateController {
                 form.dispose();
             }, null);
         }, this::cancel);
+        form.setCrlUrls(settings.crlUrls(CrlType.INTERMEDIATE_CA));
         form.setVisible(true);
         form = null;
     }

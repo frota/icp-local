@@ -1,6 +1,8 @@
 package io.github.frota.pkilocal.feature.rootca;
 
 import javax.swing.*;
+import io.github.frota.pkilocal.settings.AppSettings;
+import io.github.frota.pkilocal.settings.CrlType;
 import io.github.frota.pkilocal.ui.DirectoryOpener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.nio.file.*;
@@ -20,16 +22,18 @@ public final class RootController {
     private final RootRepository repository;
     private final RootCertificateService certificates;
     private final Consumer<String> status;
+    private final AppSettings settings;
     private SwingWorker<List<RootEntry>, Void> worker;
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private RootForm form;
     private Runnable afterClose;
 
-    public RootController(RootPanel panel, RootRepository repository, RootCertificateService certificates, Consumer<String> status) {
+    public RootController(RootPanel panel, RootRepository repository, RootCertificateService certificates, AppSettings settings, Consumer<String> status) {
         this.panel = panel;
         this.repository = repository;
         this.certificates = certificates;
         this.status = status;
+        this.settings = settings;
         panel.create.addActionListener(e -> openForm());
         panel.refresh.addActionListener(e -> refresh());
         panel.rename.addActionListener(e -> rename());
@@ -81,7 +85,9 @@ public final class RootController {
                     var material = certificates.generate(request);
                     if (cancelled.get())
                         throw new CancellationException();
-                    return repository.create(request, material, password, cancelled::get);
+                    var id = repository.create(request, material, password, cancelled::get);
+                    settings.saveCrlUrls(CrlType.ROOT_CA, request.crlUrls());
+                    return id;
                 } finally {
                     Arrays.fill(password, '\0');
                 }
@@ -89,6 +95,7 @@ public final class RootController {
                 form.dispose();
             }, null);
         }, this::cancel);
+        form.setCrlUrls(settings.crlUrls(CrlType.ROOT_CA));
         form.setVisible(true);
         form = null;
     }

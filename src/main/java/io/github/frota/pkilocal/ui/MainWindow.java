@@ -93,18 +93,18 @@ public final class MainWindow {
         JLabel status = new JLabel(text("status.ready"));
         status.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
         RootPanel rootPanel = new RootPanel();
-        roots = new RootController(rootPanel, repository, certificates, status::setText);
+        roots = new RootController(rootPanel, repository, certificates, settings, status::setText);
 
         var intermediatePanel = new io.github.frota.pkilocal.feature.intermediateca.IntermediatePanel();
         intermediates = new io.github.frota.pkilocal.feature.intermediateca.IntermediateController(intermediatePanel,
-                intermediateRepository, intermediateCertificates, repository, status::setText);
+                intermediateRepository, intermediateCertificates, repository, settings, status::setText);
         var websitePanel = new io.github.frota.pkilocal.feature.website.WebsitePanel();
         websites = new io.github.frota.pkilocal.feature.website.WebsiteController(websitePanel,
-                websiteRepository, websiteCertificates, websiteIssuers, status::setText);
+                websiteRepository, websiteCertificates, websiteIssuers, settings, status::setText);
         var cpfPanel = new IcpPanel(HolderType.CPF);
         var cnpjPanel = new IcpPanel(HolderType.CNPJ);
-        cpf = new IcpController(HolderType.CPF, cpfPanel, cpfRepository, icpCertificates, websiteIssuers, status::setText);
-        cnpj = new IcpController(HolderType.CNPJ, cnpjPanel, cnpjRepository, icpCertificates, websiteIssuers, status::setText);
+        cpf = new IcpController(HolderType.CPF, cpfPanel, cpfRepository, icpCertificates, websiteIssuers, settings, status::setText);
+        cnpj = new IcpController(HolderType.CNPJ, cnpjPanel, cnpjRepository, icpCertificates, websiteIssuers, settings, status::setText);
         pdfSigner = new io.github.frota.pkilocal.feature.pdfsign.PdfSignController(pdfSigningService, p12IdentitySource, status::setText);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab(text("tab.home"), home());

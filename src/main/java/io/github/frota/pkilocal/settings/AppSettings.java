@@ -2,6 +2,7 @@ package io.github.frota.pkilocal.settings;
 
 import java.awt.*;
 import java.util.Optional;
+import java.util.List;
 import java.util.prefs.Preferences;
 
 /** Persistent settings; the node is injected so tests never change user settings. */
@@ -23,6 +24,17 @@ public final class AppSettings {
 
     public void saveTheme(Theme theme) {
         preferences.put("theme", theme.name());
+    }
+
+    public List<String> crlUrls(CrlType type) {
+        List<String> saved = preferences.get("crl." + type.name(), "").lines()
+                .map(String::strip).filter(value -> !value.isEmpty()).distinct().toList();
+        return saved.isEmpty() ? type.defaults() : saved;
+    }
+
+    /** Called only after certificate creation succeeds; an empty list restores defaults on the next opening. */
+    public void saveCrlUrls(CrlType type, List<String> urls) {
+        preferences.put("crl." + type.name(), String.join("\n", urls));
     }
 
     public Optional<Rectangle> windowBounds() {

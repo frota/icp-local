@@ -174,6 +174,11 @@ public final class WebsitePanel extends JPanel {
             append(result, "signature", cert.getSigAlgName());
             append(result, "fingerprint", HexFormat.ofDelimiter(":").withUpperCase().formatHex(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded())));
             append(result, "constraints", text("website.caConstraints"));
+            byte[] crl = cert.getExtensionValue(Extension.cRLDistributionPoints.getId());
+            if (crl != null)
+                for (DistributionPoint point : CRLDistPoint.getInstance(ASN1OctetString.getInstance(crl).getOctets()).getDistributionPoints())
+                    for (GeneralName name : GeneralNames.getInstance(point.getDistributionPoint().getName()).getNames())
+                        append(result, "crl", name.getName());
             for (var san : cert.getSubjectAlternativeNames())
                 append(result, (Integer) san.get(0) == 2 ? "dns" : "ip", san.get(1));
             for (String oid : List.of(Extension.subjectKeyIdentifier.getId(), Extension.authorityKeyIdentifier.getId())) {

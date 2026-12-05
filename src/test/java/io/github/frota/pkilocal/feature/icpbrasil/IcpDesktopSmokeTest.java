@@ -1,5 +1,8 @@
 package io.github.frota.pkilocal.feature.icpbrasil;
 
+import io.github.frota.pkilocal.settings.AppSettings;
+import io.github.frota.pkilocal.support.InMemoryPreferences;
+
 import io.github.frota.pkilocal.feature.website.WebsiteIssuerService;
 import io.github.frota.pkilocal.feature.rootca.*;
 import io.github.frota.pkilocal.feature.intermediateca.IntermediateRepository;
@@ -161,7 +164,7 @@ class IcpDesktopSmokeTest {
         });
         IcpPanel panel = onEdt(() -> (IcpPanel) frame.getContentPane().getComponent(0));
         IcpController controller = onEdt(() -> new IcpController(holder, panel, repository, new IcpCertificateService(),
-            new WebsiteIssuerService(roots, new IntermediateRepository(directory.resolve("data"))), ignored -> {
+            new WebsiteIssuerService(roots, new IntermediateRepository(directory.resolve("data"))), new AppSettings(new InMemoryPreferences()), ignored -> {
         }));
         try {
             await(() -> onEdtUnchecked(() -> !controller.isRunning()));

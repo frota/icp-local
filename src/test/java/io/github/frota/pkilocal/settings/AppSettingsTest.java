@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.awt.*;
+import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
@@ -52,6 +53,23 @@ class AppSettingsTest {
         node.putInt("window.height", 1);
         assertEquals(Theme.LIGHT, settings.theme());
         assertTrue(settings.windowBounds().isEmpty());
+    }
+
+    @Test
+    void restoresCrlListsIndependentlyAndUsesDefaultsForEmptyLists() {
+        for (CrlType type : CrlType.values())
+            assertEquals(type.defaults(), settings.crlUrls(type));
+        int index = 0;
+        for (CrlType type : CrlType.values())
+            settings.saveCrlUrls(type, List.of("https://custom.example/" + index++ + ".crl", "https://backup.example/" + index + ".crl"));
+        AppSettings restored = new AppSettings(node);
+        index = 0;
+        for (CrlType type : CrlType.values())
+            assertEquals(List.of("https://custom.example/" + index++ + ".crl", "https://backup.example/" + index + ".crl"), restored.crlUrls(type));
+        for (CrlType type : CrlType.values()) {
+            restored.saveCrlUrls(type, List.of());
+            assertEquals(type.defaults(), new AppSettings(node).crlUrls(type));
+        }
     }
 
 }

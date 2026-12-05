@@ -49,6 +49,13 @@ public final class WebsiteCertificateService {
         request.dnsNames().forEach(value -> names.add(new GeneralName(GeneralName.dNSName, value)));
         request.ipAddresses().forEach(value -> names.add(new GeneralName(GeneralName.iPAddress, value)));
         builder.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(names.toArray(GeneralName[]::new)));
+        if (!request.crlUrls().isEmpty()) {
+            DistributionPoint[] points = request.crlUrls().stream()
+                    .map(url -> new DistributionPoint(new DistributionPointName(new GeneralNames(new GeneralName(GeneralName.uniformResourceIdentifier, url))),
+                            null, null))
+                    .toArray(DistributionPoint[]::new);
+            builder.addExtension(Extension.cRLDistributionPoints, false, new CRLDistPoint(points));
+        }
         var signer = new JcaContentSignerBuilder(signature(issuer.certificate())).setProvider(PROVIDER).build(issuer.privateKey());
         var certificate = new JcaX509CertificateConverter().setProvider(PROVIDER).getCertificate(builder.build(signer));
         certificate.verify(issuer.certificate().getPublicKey(), PROVIDER);

@@ -40,6 +40,29 @@ class WebsiteTest {
     }
 
     @Test
+    void includesExplicitCrlDistributionPointsInWebsiteCertificate() throws Exception {
+        var roots = new RootRepository(directory);
+        UUID root = createRoot(roots, RootProfile.EC_512);
+        var issuers = new WebsiteIssuerService(roots, new IntermediateRepository(directory));
+        var reference = new WebsiteIssuerService.Reference(WebsiteIssuerService.Type.ROOT, root);
+        var original = request(reference, WebsiteProfile.EC_256, START, START.plusSeconds(86400));
+        var urls = List.of("http://example.com/example.crl", "https://backup.example/website.crl");
+        var request = new WebsiteRequest(original.name(), original.commonName(), original.dnsNames(), original.ipAddresses(),
+                original.notBefore(), original.notAfter(), original.profile(), original.issuer(), urls);
+        var certificate = new WebsiteCertificateService().generate(request, issuers.unlock(reference, PASSWORD)).certificate();
+        var extension = certificate.getExtensionValue(Extension.cRLDistributionPoints.getId());
+        var points = org.bouncycastle.asn1.x509.CRLDistPoint.getInstance(
+                org.bouncycastle.asn1.ASN1OctetString.getInstance(extension).getOctets()).getDistributionPoints();
+        assertEquals(urls.size(), points.length);
+        for (int i = 0; i < points.length; i++) {
+            var names = org.bouncycastle.asn1.x509.GeneralNames.getInstance(points[i].getDistributionPoint().getName()).getNames();
+            assertEquals(org.bouncycastle.asn1.x509.GeneralName.uniformResourceIdentifier, names[0].getTagNo());
+            assertEquals(urls.get(i), names[0].getName().toString());
+        }
+        assertFalse(certificate.getCriticalExtensionOIDs().contains(Extension.cRLDistributionPoints.getId()));
+    }
+
+    @Test
     void allIssuerAndSubjectCombinationsAndExports() throws Exception {
         var roots = new RootRepository(directory.resolve("data"));
         var intermediates = new IntermediateRepository(directory.resolve("data"));

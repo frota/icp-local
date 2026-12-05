@@ -9,9 +9,25 @@ import org.bouncycastle.util.IPAddress;
 
 /** Public input only; secrets are transferred separately to the worker. */
 public record WebsiteRequest(String name, String commonName, List<String> dnsNames, List<String> ipAddresses,
-        Instant notBefore, Instant notAfter, WebsiteProfile profile, WebsiteIssuerService.Reference issuer) {
+        Instant notBefore, Instant notAfter, WebsiteProfile profile, WebsiteIssuerService.Reference issuer, List<String> crlUrls) {
+
+    public WebsiteRequest(String name, String commonName, List<String> dnsNames, List<String> ipAddresses,
+            Instant notBefore, Instant notAfter, WebsiteProfile profile, WebsiteIssuerService.Reference issuer) {
+        this(name, commonName, dnsNames, ipAddresses, notBefore, notAfter, profile, issuer, List.of());
+    }
 
     public WebsiteRequest {
+        crlUrls = crlUrls == null ? List.of() : crlUrls.stream().map(String::strip).filter(s -> !s.isEmpty()).distinct().toList();
+        for (String url : crlUrls) {
+            try {
+                java.net.URI uri = new java.net.URI(url);
+                if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                        || uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null || !url.equals(uri.toASCIIString()))
+                    throw invalid("crl");
+            } catch (java.net.URISyntaxException ex) {
+                throw invalid("crl");
+            }
+        }
         name = validName(name);
         commonName = clean(commonName);
         if (commonName.isEmpty())

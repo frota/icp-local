@@ -278,6 +278,10 @@ final class IcpForm extends JDialog {
         }
     }
 
+    void setCrlUrls(java.util.List<String> urls) {
+        crl.setText(String.join("\n", urls));
+    }
+
     void setBusy(boolean value) {
         busy = value;
         enable(fields, !value);
