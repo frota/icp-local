@@ -73,7 +73,11 @@ class RootDesktopSmokeTest {
                 named(form, "duration.quantity", JSpinner.class).setValue(3); // intentionally not applied
                 named(form, "root.name", JTextField.class).setText("Raiz gráfica São Paulo");
                 assertEquals("Raiz gráfica São Paulo", named(form, "root.cn", JTextField.class).getText());
-                named(form, "root.profile", JComboBox.class).setSelectedItem(RootProfile.EC_512);
+                var profiles = named(form, "root.profile", JComboBox.class);
+                assertEquals(RootProfile.RSA_4096, profiles.getSelectedItem());
+                assertEquals(3, profiles.getItemCount());
+                profiles.setSelectedItem(RootProfile.ML_DSA_87);
+                assertEquals(RootProfile.ML_DSA_87, profiles.getSelectedItem());
                 named(form, "root.password", JPasswordField.class).setText("senha de teste");
                 named(form, "root.confirmation", JPasswordField.class).setText("diferente");
                 button(form, "root.create").doClick();
@@ -98,7 +102,7 @@ class RootDesktopSmokeTest {
                 assertEquals(Instant.parse("2026-02-01T12:34:56Z"), panel[0].selected().certificate().getNotBefore().toInstant());
                 assertEquals(Instant.parse("2036-07-15T12:34:56Z"), panel[0].selected().certificate().getNotAfter().toInstant());
                 String detail = named(panel[0], "rootDetails", JTextArea.class).getText();
-                assertTrue(detail.contains("Brainpool"));
+                assertTrue(detail.contains("ML-DSA-87"));
                 assertTrue(detail.contains("SHA-256"));
                 assertTrue(find(panel[0], JSplitPane.class).get(0).getBottomComponent().getHeight() >= 140);
                 assertTrue(panel[0].delete.getWidth() < 200);

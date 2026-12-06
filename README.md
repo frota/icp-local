@@ -93,9 +93,13 @@ Para assinar um PDF com um P12/PFX que você já possui, vá direto a **Ferramen
 
 ### Autoridades raiz e intermediárias
 
-As raízes oferecem **RSA 4096** ou **EC Brainpool P512r1**, com assinatura SHA-512 e validade padrão de 20 anos. Cada criação gera uma nova chave privada.
+As raízes oferecem **RSA 4096**, **EC Brainpool P512r1** ou **ML-DSA-87** (pós-quântico), com validade padrão de 20 anos. RSA e EC usam assinatura SHA-512; ML-DSA-87 usa sua assinatura própria. Cada criação gera uma nova chave privada.
 
-As intermediárias oferecem **RSA 2048** ou **EC P-384** e são assinadas por uma raiz local. A validade é limitada a dez anos e ao vencimento da raiz. Elas emitem certificados finais, sem novas intermediárias abaixo delas.
+As intermediárias oferecem **RSA 2048**, **EC P-384** ou **ML-DSA-65** (pós-quântico) e são assinadas por uma raiz local. A validade é limitada a dez anos e ao vencimento da raiz. Elas emitem certificados finais, sem novas intermediárias abaixo delas.
+
+Todas as combinações de perfis de raiz e intermediária são permitidas. O perfil define a chave da nova CA; a assinatura do certificado depende da chave do emissor. Por exemplo: raiz **ML-DSA-87** → intermediária com chave **ML-DSA-65** e certificado assinado com **ML-DSA-87** → certificado final RSA/EC assinado com **ML-DSA-65**. As novas CAs podem emitir os certificados de sites e dos perfis locais ICP-Brasil existentes. As opções e seleções padrão anteriores são preservadas.
+
+As novas identidades mantêm os formatos PEM, DER e PKCS#12. Sua aceitação em programas externos depende do suporte a ML-DSA e à cadeia utilizada. As chaves dos certificados finais e os algoritmos de assinatura de PDFs continuam RSA/EC.
 
 ### Websites
 

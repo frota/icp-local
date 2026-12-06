@@ -93,9 +93,13 @@ To sign a PDF with a P12/PFX you already have, go straight to **Ferramentas → 
 
 ### Root and intermediate authorities
 
-Roots offer **RSA 4096** or **EC Brainpool P512r1**, with SHA-512 signatures and a default validity of 20 years. Each creation generates a new private key.
+Roots offer **RSA 4096**, **EC Brainpool P512r1**, or **ML-DSA-87** (post-quantum), with a default validity of 20 years. RSA and EC use SHA-512 signatures; ML-DSA-87 uses its own signature algorithm. Each creation generates a new private key.
 
-Intermediates offer **RSA 2048** or **EC P-384** and are signed by a local root. Their validity is limited to ten years and the root's expiration date. They issue end-entity certificates, with no further intermediates below them.
+Intermediates offer **RSA 2048**, **EC P-384**, or **ML-DSA-65** (post-quantum) and are signed by a local root. Their validity is limited to ten years and the root's expiration date. They issue end-entity certificates, with no further intermediates below them.
+
+All root and intermediate profile combinations are supported. The profile defines the new CA's key; the certificate signature depends on the issuer's key. For example: **ML-DSA-87** root → intermediate with an **ML-DSA-65** key and certificate signed with **ML-DSA-87** → RSA/EC end-entity certificate signed with **ML-DSA-65**. The new CAs can issue the existing website and local ICP-Brasil certificate profiles. Existing options and default selections are preserved.
+
+The new identities retain the PEM, DER, and PKCS#12 formats. Acceptance by external applications depends on their support for ML-DSA and the chosen chain. End-entity keys and PDF signing algorithms remain RSA/EC.
 
 ### Websites
 

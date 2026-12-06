@@ -1,5 +1,7 @@
 package io.github.frota.pkilocal.feature.rootca;
 
+import io.github.frota.pkilocal.crypto.SignatureAlgorithms;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -110,7 +112,7 @@ public final class RootRepository {
             var key = store.getKey("root", password);
             if (!(key instanceof java.security.PrivateKey privateKey) || !entry.certificate().equals(store.getCertificate("root")))
                 throw new java.security.KeyStoreException("Identity mismatch");
-            var signature = java.security.Signature.getInstance(entry.certificate().getPublicKey().getAlgorithm().equals("RSA") ? "SHA256withRSA" : "SHA384withECDSA", RootCertificateService.PROVIDER);
+            var signature = java.security.Signature.getInstance(SignatureAlgorithms.forKey(entry.certificate().getPublicKey(), "SHA384withECDSA"), RootCertificateService.PROVIDER);
             byte[] challenge = new byte[32]; new java.security.SecureRandom().nextBytes(challenge);
             signature.initSign(privateKey); signature.update(challenge); byte[] signed = signature.sign();
             signature.initVerify(entry.certificate().getPublicKey()); signature.update(challenge);

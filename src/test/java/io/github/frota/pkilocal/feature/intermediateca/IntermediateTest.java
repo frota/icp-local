@@ -39,12 +39,22 @@ class IntermediateTest {
                 cert.verify(root.certificate().getPublicKey(), RootCertificateService.PROVIDER);
                 assertEquals(0, cert.getBasicConstraints());
                 assertEquals(root.certificate().getSubjectX500Principal(), cert.getIssuerX500Principal());
-                assertEquals(rootProfile == RootProfile.RSA_4096 ? "1.2.840.113549.1.1.11" : "1.2.840.10045.4.3.3", cert.getSigAlgOID());
+                assertEquals(switch (rootProfile) {
+                    case RSA_4096 -> "1.2.840.113549.1.1.11";
+                    case EC_512 -> "1.2.840.10045.4.3.3";
+                    case ML_DSA_87 -> "2.16.840.1.101.3.4.3.19";
+                }, cert.getSigAlgOID());
                 assertTrue(cert.getKeyUsage()[5]); assertTrue(cert.getKeyUsage()[6]);
                 if (profile == IntermediateProfile.RSA_2048) {
                     assertEquals(2048, ((java.security.interfaces.RSAPublicKey) cert.getPublicKey()).getModulus().bitLength());
-                } else {
+                } else if (profile == IntermediateProfile.EC_384) {
                     assertEquals(384, ((java.security.interfaces.ECPublicKey) cert.getPublicKey()).getParams().getCurve().getField().getFieldSize());
+                }
+                if (profile == IntermediateProfile.ML_DSA_65) {
+                    assertEquals("ML-DSA-65", cert.getPublicKey().getAlgorithm());
+                    var info = org.bouncycastle.asn1.x509.SubjectPublicKeyInfo.getInstance(cert.getPublicKey().getEncoded());
+                    assertEquals("2.16.840.1.101.3.4.3.18", info.getAlgorithm().getAlgorithm().getId());
+                    assertNull(info.getAlgorithm().getParameters());
                 }
                 assertThrows(IllegalArgumentException.class, () -> new IntermediateCertificateService().generate(request(rootId, profile, start, maximum.plusSeconds(1)), issuer));
                 assertThrows(IllegalArgumentException.class, () -> new IntermediateCertificateService().generate(request(rootId, profile, start.minusSeconds(61), maximum), issuer));
@@ -52,6 +62,18 @@ class IntermediateTest {
                 UUID id = repository.create(request, material, "secret".toCharArray(), () -> false);
                 var entry = repository.list().stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow();
                 assertFalse(entry.damaged());
+                var reopened = new IntermediateRepository(directory.resolve("data"));
+                var unlocked = reopened.unlock(id, "secret".toCharArray());
+                assertEquals(cert, unlocked.chain().get(0));
+                io.github.frota.pkilocal.feature.website.WebsiteIssuerService.verifyKey(unlocked.privateKey(), cert);
+                assertThrows(IntermediateRepository.InvalidPasswordException.class, () -> reopened.unlock(id, "wrong".toCharArray()));
+                for (var format : List.of(IntermediateRepository.ExportFormat.PEM, IntermediateRepository.ExportFormat.DER)) {
+                    var exported = directory.resolve("intermediate-" + format);
+                    reopened.export(entry, format, exported, null, true);
+                    try (var input = Files.newInputStream(exported)) {
+                        assertEquals(cert, java.security.cert.CertificateFactory.getInstance("X.509", RootCertificateService.PROVIDER).generateCertificate(input));
+                    }
+                }
                 Path output = directory.resolve("export.p12");
                 repository.export(entry, IntermediateRepository.ExportFormat.PKCS12, output, "secret".toCharArray(), true);
                 KeyStore store = KeyStore.getInstance("PKCS12", RootCertificateService.PROVIDER);

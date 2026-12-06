@@ -1,5 +1,7 @@
 package io.github.frota.pkilocal.feature.intermediateca;
 
+import io.github.frota.pkilocal.crypto.SignatureAlgorithms;
+
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
@@ -9,6 +11,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.jcajce.spec.MLDSAParameterSpec;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 import java.io.StringWriter;
@@ -32,11 +35,10 @@ public final class IntermediateCertificateService {
         validateValidity(request, issuer.certificate());
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == IntermediateProfile.RSA_2048) {
-            generator.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4), random);
-        } else {
-            // Encode the curve OID so Java readers can parse the certificate and private key.
-            generator.initialize(new ECGenParameterSpec("secp384r1"), random);
+        switch (request.profile()) {
+            case RSA_2048 -> generator.initialize(new RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4), random);
+            case EC_384 -> generator.initialize(new ECGenParameterSpec("secp384r1"), random);
+            case ML_DSA_65 -> generator.initialize(MLDSAParameterSpec.ml_dsa_65, random);
         }
         KeyPair keys = generator.generateKeyPair();
         var name = new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.C, request.country());
@@ -72,11 +74,11 @@ public final class IntermediateCertificateService {
     }
 
     public static String signature(X509Certificate issuer) {
-        return switch (issuer.getPublicKey().getAlgorithm()) {
-            case "EC", "ECDSA" -> "SHA384withECDSA";
-            case "RSA" -> "SHA256withRSA";
-            default -> throw IntermediateRequest.invalid("issuer");
-        };
+        try {
+            return SignatureAlgorithms.forKey(issuer.getPublicKey(), "SHA384withECDSA");
+        } catch (IllegalArgumentException ex) {
+            throw IntermediateRequest.invalid("issuer");
+        }
     }
 
     public static java.time.Instant maximum(java.time.Instant start, X509Certificate issuer) {

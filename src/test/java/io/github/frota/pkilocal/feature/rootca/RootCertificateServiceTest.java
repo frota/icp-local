@@ -42,13 +42,25 @@ class RootCertificateServiceTest {
         assertTrue(cert.getKeyUsage()[5]);
         assertTrue(cert.getKeyUsage()[6]);
         assertFalse(cert.getKeyUsage()[0]);
-        assertEquals(profile == RootProfile.RSA_4096 ? "1.2.840.113549.1.1.13" : "1.2.840.10045.4.3.4", cert.getSigAlgOID());
+        assertEquals(switch (profile) {
+            case RSA_4096 -> "1.2.840.113549.1.1.13";
+            case EC_512 -> "1.2.840.10045.4.3.4";
+            case ML_DSA_87 -> "2.16.840.1.101.3.4.3.19";
+        }, cert.getSigAlgOID());
         if (profile == RootProfile.RSA_4096) {
             assertEquals(4096, ((RSAPublicKey) cert.getPublicKey()).getModulus().bitLength());
-        } else {
+        } else if (profile == RootProfile.EC_512) {
             assertNamedBrainpool(cert);
             var keyInfo = PrivateKeyInfo.getInstance(material.keys().getPrivate().getEncoded());
             assertEquals(new ASN1ObjectIdentifier("1.3.36.3.3.2.8.1.1.13"), keyInfo.getPrivateKeyAlgorithm().getParameters());
+        }
+        if (profile == RootProfile.ML_DSA_87) {
+            assertEquals("ML-DSA-87", cert.getPublicKey().getAlgorithm());
+            var publicInfo = SubjectPublicKeyInfo.getInstance(cert.getPublicKey().getEncoded());
+            assertEquals("2.16.840.1.101.3.4.3.19", publicInfo.getAlgorithm().getAlgorithm().getId());
+            assertNull(publicInfo.getAlgorithm().getParameters());
+            assertEquals("2.16.840.1.101.3.4.3.19", PrivateKeyInfo.getInstance(material.keys().getPrivate().getEncoded())
+                    .getPrivateKeyAlgorithm().getAlgorithm().getId());
         }
         var crls = CRLDistPoint.getInstance(ASN1OctetString.getInstance(cert.getExtensionValue("2.5.29.31")).getOctets());
         assertEquals(2, crls.getDistributionPoints().length);

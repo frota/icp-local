@@ -113,7 +113,13 @@ class IcpTest {
         assertEquals(request.notAfter(), certificate.getNotAfter().toInstant());
         assertEquals(-1, certificate.getBasicConstraints());
         assertTrue(certificate.getCriticalExtensionOIDs().containsAll(Set.of(Extension.basicConstraints.getId(), Extension.keyUsage.getId())));
-        assertEquals(issuer.getPublicKey().getAlgorithm().equals("RSA") ? "1.2.840.113549.1.1.11" : "1.2.840.10045.4.3.2", certificate.getSigAlgOID());
+        assertEquals(switch (issuer.getPublicKey().getAlgorithm()) {
+            case "RSA" -> "1.2.840.113549.1.1.11";
+            case "EC", "ECDSA" -> "1.2.840.10045.4.3.2";
+            case "ML-DSA-65" -> "2.16.840.1.101.3.4.3.18";
+            case "ML-DSA-87" -> "2.16.840.1.101.3.4.3.19";
+            default -> throw new AssertionError("Unexpected issuer key");
+        }, certificate.getSigAlgOID());
         if (request.profile() == IcpProfile.RSA_2048) {
             assertEquals(2048, ((RSAPublicKey) certificate.getPublicKey()).getModulus().bitLength());
         } else {

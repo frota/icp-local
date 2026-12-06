@@ -1,5 +1,7 @@
 package io.github.frota.pkilocal.feature.intermediateca;
 
+import io.github.frota.pkilocal.crypto.SignatureAlgorithms;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -50,7 +52,7 @@ public final class IntermediateRepository {
             var storedChain = store.getCertificateChain("intermediate");
             if (storedChain == null || !chain.equals(Arrays.asList(storedChain))) throw new java.security.KeyStoreException("Chain mismatch");
             if (!(store.getKey("intermediate", password) instanceof java.security.PrivateKey key)) throw new java.security.KeyStoreException("Missing private key");
-            var signature = java.security.Signature.getInstance(chain.get(0).getPublicKey().getAlgorithm().equals("RSA") ? "SHA256withRSA" : "SHA256withECDSA", IntermediateCertificateService.PROVIDER);
+            var signature = java.security.Signature.getInstance(SignatureAlgorithms.forKey(chain.get(0).getPublicKey(), "SHA256withECDSA"), IntermediateCertificateService.PROVIDER);
             byte[] challenge = new byte[32]; new java.security.SecureRandom().nextBytes(challenge);
             signature.initSign(key); signature.update(challenge); byte[] signed = signature.sign();
             signature.initVerify(chain.get(0).getPublicKey()); signature.update(challenge);

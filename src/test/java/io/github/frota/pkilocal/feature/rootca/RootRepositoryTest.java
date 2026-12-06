@@ -95,6 +95,51 @@ class RootRepositoryTest {
     }
 
     @Test
+    void mlDsaRootSurvivesReopenUnlockAndEveryExportFormat() throws Exception {
+        var request = RootCertificateServiceTest.request(RootProfile.ML_DSA_87);
+        var material = new RootCertificateService().generate(request);
+        var repository = new RootRepository(directory.resolve("data"));
+        UUID id = repository.create(request, material, password, () -> false);
+        var reopened = new RootRepository(directory.resolve("data"));
+        var entry = reopened.list().get(0);
+        assertFalse(entry.damaged());
+        assertEquals(material.certificate(), entry.certificate());
+        assertThrows(RootRepository.InvalidPasswordException.class, () -> reopened.unlock(id, "wrong".toCharArray()));
+        var issuer = reopened.unlock(id, password);
+        io.github.frota.pkilocal.feature.website.WebsiteIssuerService.verifyKey(issuer.privateKey(), issuer.certificate());
+        for (var format : RootRepository.ExportFormat.values()) {
+            Path target = directory.resolve("ml-dsa-" + format);
+            reopened.export(entry, format, target, password, false);
+            if (format == RootRepository.ExportFormat.PKCS12) {
+                var store = KeyStore.getInstance("PKCS12", RootCertificateService.PROVIDER);
+                try (var input = Files.newInputStream(target)) {
+                    store.load(input, password);
+                }
+                assertEquals(material.certificate(), store.getCertificate("root"));
+                io.github.frota.pkilocal.feature.website.WebsiteIssuerService.verifyKey(
+                        (java.security.PrivateKey) store.getKey("root", password), (X509Certificate) store.getCertificate("root"));
+            } else {
+                try (var input = Files.newInputStream(target)) {
+                    var cert = (X509Certificate) CertificateFactory.getInstance("X.509", RootCertificateService.PROVIDER).generateCertificate(input);
+                    assertEquals(material.certificate(), cert);
+                    cert.verify(cert.getPublicKey(), RootCertificateService.PROVIDER);
+                }
+            }
+        }
+        var other = new RootCertificateService().generate(request);
+        assertThrows(java.security.InvalidKeyException.class, () ->
+                io.github.frota.pkilocal.feature.website.WebsiteIssuerService.verifyKey(other.keys().getPrivate(), material.certificate()));
+        // A replaced private key must also fail the repository's challenge, even with the correct password.
+        var store = KeyStore.getInstance("PKCS12", RootCertificateService.PROVIDER);
+        store.load(null, password);
+        store.setKeyEntry("root", other.keys().getPrivate(), password, new java.security.cert.Certificate[]{material.certificate()});
+        try (var output = Files.newOutputStream(reopened.directory(id).resolve("identity.p12"))) {
+            store.store(output, password);
+        }
+        assertThrows(RootRepository.InvalidPasswordException.class, () -> reopened.unlock(id, password));
+    }
+
+    @Test
     void rejectsWrongPasswordAndProtectsLiveCollectionAndExistingExports() throws Exception {
         var repository = new RootRepository(directory.resolve("data"));
         UUID id = repository.create(request, material, password, () -> false);

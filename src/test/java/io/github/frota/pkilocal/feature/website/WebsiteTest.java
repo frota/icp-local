@@ -82,7 +82,7 @@ class WebsiteTest {
                 references.add(new WebsiteIssuerService.Reference(WebsiteIssuerService.Type.INTERMEDIATE, id));
                 assertThrows(IntermediateRepository.InvalidPasswordException.class, () -> intermediates.unlock(id, "wrong".toCharArray()));
             }
-            assertEquals(3, issuers.list().size());
+            assertEquals(1 + IntermediateProfile.values().length, issuers.list().size());
             for (var reference : references) {
                 var issuer = issuers.unlock(reference, PASSWORD);
                 int chainSize = reference.type() == WebsiteIssuerService.Type.ROOT ? 2 : 3;
@@ -94,7 +94,13 @@ class WebsiteTest {
                     assertEquals(-1, certificate.getBasicConstraints());
                     assertTrue(certificate.getCriticalExtensionOIDs().containsAll(Set.of(Extension.basicConstraints.getId(), Extension.keyUsage.getId())));
                     assertEquals(List.of("1.3.6.1.5.5.7.3.1"), certificate.getExtendedKeyUsage());
-                    assertEquals(issuer.certificate().getPublicKey().getAlgorithm().equals("RSA") ? "1.2.840.113549.1.1.11" : "1.2.840.10045.4.3.2", certificate.getSigAlgOID());
+                    assertEquals(switch (issuer.certificate().getPublicKey().getAlgorithm()) {
+                        case "RSA" -> "1.2.840.113549.1.1.11";
+                        case "EC", "ECDSA" -> "1.2.840.10045.4.3.2";
+                        case "ML-DSA-65" -> "2.16.840.1.101.3.4.3.18";
+                        case "ML-DSA-87" -> "2.16.840.1.101.3.4.3.19";
+                        default -> throw new AssertionError("Unexpected issuer key");
+                    }, certificate.getSigAlgOID());
                     assertTrue(certificate.getKeyUsage()[0]);
                     assertEquals(profile == WebsiteProfile.RSA_2048, certificate.getKeyUsage()[2]);
                     assertFalse(certificate.getKeyUsage()[5]);

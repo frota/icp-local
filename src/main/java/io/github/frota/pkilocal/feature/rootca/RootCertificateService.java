@@ -9,6 +9,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.jcajce.spec.MLDSAParameterSpec;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 import java.io.StringWriter;
@@ -31,11 +32,10 @@ public final class RootCertificateService {
     public Material generate(RootRequest request) throws Exception {
         SecureRandom random = new SecureRandom();
         KeyPairGenerator generator = KeyPairGenerator.getInstance(request.profile().keyAlgorithm(), PROVIDER);
-        if (request.profile() == RootProfile.RSA_4096) {
-            generator.initialize(new RSAKeyGenParameterSpec(4096, RSAKeyGenParameterSpec.F4), random);
-        } else {
-            // Encode the curve OID so Java readers can parse the certificate and private key.
-            generator.initialize(new ECGenParameterSpec("brainpoolP512r1"), random);
+        switch (request.profile()) {
+            case RSA_4096 -> generator.initialize(new RSAKeyGenParameterSpec(4096, RSAKeyGenParameterSpec.F4), random);
+            case EC_512 -> generator.initialize(new ECGenParameterSpec("brainpoolP512r1"), random);
+            case ML_DSA_87 -> generator.initialize(MLDSAParameterSpec.ml_dsa_87, random);
         }
         KeyPair keys = generator.generateKeyPair();
         var name = new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.C, request.country());

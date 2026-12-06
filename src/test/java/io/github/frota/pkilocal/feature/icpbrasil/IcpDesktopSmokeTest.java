@@ -29,11 +29,12 @@ class IcpDesktopSmokeTest {
     @TempDir
     Path directory;
 
-    @Test
-    void formFollowsThemesClipsExpiryValidatesAndCancels() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(RootProfile.class)
+    void formFollowsThemesClipsExpiryValidatesAndCancels(RootProfile rootProfile) throws Exception {
         Instant now = Instant.now().minusSeconds(60);
         var root = new RootCertificateService().generate(new RootRequest("Root", "Root CN", "BR", "", "", now,
-            now.atOffset(ZoneOffset.UTC).plusYears(2).toInstant(), RootProfile.EC_512, List.of(), "", ""));
+            now.atOffset(ZoneOffset.UTC).plusYears(2).toInstant(), rootProfile, List.of(), "", ""));
         var choice = new WebsiteIssuerService.Choice(new WebsiteIssuerService.Reference(WebsiteIssuerService.Type.ROOT, UUID.randomUUID()), "Root",
             List.of(root.certificate()));
         onEdt(() -> {
@@ -79,7 +80,11 @@ class IcpDesktopSmokeTest {
                         var profile = named(form, "icp.profile", JComboBox.class);
                         assertEquals(IcpProfile.EC_256, profile.getSelectedItem());
                         profile.setSelectedItem(IcpProfile.RSA_2048);
-                        assertEquals("SHA256withECDSA", named(form, "icp.signature", JLabel.class).getText());
+                        assertEquals(switch (rootProfile) {
+                            case RSA_4096 -> "SHA256withRSA";
+                            case EC_512 -> "SHA256withECDSA";
+                            case ML_DSA_87 -> "ML-DSA-87";
+                        }, named(form, "icp.signature", JLabel.class).getText());
                         fill(form, holder);
                         var start = named(form, "icp.start", DateTimeField.class);
                         Instant initial = start.value();

@@ -2,7 +2,6 @@ package io.github.frota.pkilocal.feature.intermediateca;
 
 import io.github.frota.pkilocal.feature.rootca.*;
 import io.github.frota.pkilocal.ui.datetime.DateTimeField;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import javax.swing.*;
 import java.awt.*;
@@ -13,11 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named="desktop.smoke", matches="true")
 class IntermediateDesktopSmokeTest {
 
-    @Test
-    void formLimitsExpiryAndSupportsThemes() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(RootProfile.class)
+    void formLimitsExpiryAndSupportsThemes(RootProfile rootProfile) throws Exception {
         var now = Instant.now().minusSeconds(60);
         var material = new RootCertificateService().generate(new RootRequest("Root", "Root CN", "BR", "Test", "", now,
-                now.atOffset(ZoneOffset.UTC).plusYears(2).toInstant(), RootProfile.EC_512, java.util.List.of(), "", ""));
+                now.atOffset(ZoneOffset.UTC).plusYears(2).toInstant(), rootProfile, java.util.List.of(), "", ""));
         SwingUtilities.invokeAndWait(() -> {
             for (var look : new javax.swing.LookAndFeel[]{new com.formdev.flatlaf.FlatLightLaf(), new com.formdev.flatlaf.FlatDarkLaf()}) {
                 try {
@@ -34,8 +34,17 @@ class IntermediateDesktopSmokeTest {
                     named(form, "duration.apply", JButton.class).doClick();
                     assertEquals(material.certificate().getNotAfter().toInstant(), end.value());
                     assertEquals(IntermediateProfile.EC_384, named(form, "intermediate.profile", JComboBox.class).getSelectedItem());
-                    named(form, "intermediate.profile", JComboBox.class).setSelectedItem(IntermediateProfile.RSA_2048);
-                    assertEquals("SHA384withECDSA", named(form, "intermediate.signature", JLabel.class).getText());
+                    var profiles = named(form, "intermediate.profile", JComboBox.class);
+                    assertEquals(3, profiles.getItemCount());
+                    for (var profile : IntermediateProfile.values()) {
+                        profiles.setSelectedItem(profile);
+                        assertEquals(profile, profiles.getSelectedItem());
+                        assertEquals(switch (rootProfile) {
+                            case RSA_4096 -> "SHA256withRSA";
+                            case EC_512 -> "SHA384withECDSA";
+                            case ML_DSA_87 -> "ML-DSA-87";
+                        }, named(form, "intermediate.signature", JLabel.class).getText());
+                    }
                 } finally {
                     form.dispose();
                     owner.dispose();

@@ -1,5 +1,7 @@
 package io.github.frota.pkilocal.feature.website;
 
+import io.github.frota.pkilocal.crypto.SignatureAlgorithms;
+
 import io.github.frota.pkilocal.feature.intermediateca.IntermediateCertificateService;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
@@ -63,11 +65,11 @@ public final class WebsiteCertificateService {
     }
 
     public static String signature(X509Certificate issuer) {
-        return switch (issuer.getPublicKey().getAlgorithm()) {
-            case "EC", "ECDSA" -> "SHA256withECDSA";
-            case "RSA" -> "SHA256withRSA";
-            default -> throw WebsiteRequest.invalid("issuer");
-        };
+        try {
+            return SignatureAlgorithms.forKey(issuer.getPublicKey(), "SHA256withECDSA");
+        } catch (IllegalArgumentException ex) {
+            throw WebsiteRequest.invalid("issuer");
+        }
     }
 
     public static Instant maximum(Instant start, List<X509Certificate> chain) {
